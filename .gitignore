@@ -1,0 +1,16 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local opt-in workspace plugin override
+.agents/plugins.json
+
+# Local state & tool caches
+local-data/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store

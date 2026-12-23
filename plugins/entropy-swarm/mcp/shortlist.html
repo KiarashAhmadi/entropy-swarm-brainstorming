@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entropy Swarm — Shortlist</title>
+<style>
+  :root {
+    --bg-primary: var(--color-background-primary, #ffffff);
+    --bg-secondary: var(--color-background-secondary, #f7f7f8);
+    --bg-tertiary: var(--color-background-tertiary, #ececef);
+    --bg-inverse: var(--color-background-inverse, #18181b);
+    --bg-info: var(--color-background-info, #eff6ff);
+    --bg-danger: var(--color-background-danger, #fef2f2);
+    --bg-success: var(--color-background-success, #f0fdf4);
+
+    --text-primary: var(--color-text-primary, #18181b);
+    --text-secondary: var(--color-text-secondary, #52525b);
+    --text-tertiary: var(--color-text-tertiary, #71717a);
+    --text-inverse: var(--color-text-inverse, #ffffff);
+    --text-info: var(--color-text-info, #1d4ed8);
+    --text-danger: var(--color-text-danger, #b91c1c);
+    --text-success: var(--color-text-success, #15803d);
+
+    --border-primary: var(--color-border-primary, #d4d4d8);
+    --border-secondary: var(--color-border-secondary, #e4e4e7);
+    --border-danger: var(--color-border-danger, #fca5a5);
+    --border-success: var(--color-border-success, #86efac);
+    --border-info: var(--color-border-info, #bfdbfe);
+
+    --ring-primary: var(--color-ring-primary, #18181b);
+    --ring-info: var(--color-ring-info, #2563eb);
+
+    --font-ui: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+  }
+
+  :root[data-theme="dark"] {
+    --bg-primary: var(--color-background-primary, #141416);
+    --bg-secondary: var(--color-background-secondary, #1c1c20);
+    --bg-tertiary: var(--color-background-tertiary, #27272c);
+    --bg-inverse: var(--color-background-inverse, #f4f4f5);
+    --bg-info: var(--color-background-info, #172554);
+    --bg-danger: var(--color-background-danger, #3b1518);
+    --bg-success: var(--color-background-success, #112a1c);
+
+    --text-primary: var(--color-text-primary, #f4f4f5);
+    --text-secondary: var(--color-text-secondary, #a1a1aa);
+    --text-tertiary: var(--color-text-tertiary, #82828c);
+    --text-inverse: var(--color-text-inverse, #141416);
+    --text-info: var(--color-text-info, #93c5fd);
+    --text-danger: var(--color-text-danger, #fca5a5);
+    --text-success: var(--color-text-success, #86efac);
+
+    --border-primary: var(--color-border-primary, #3f3f46);
+    --border-secondary: var(--color-border-secondary, #27272a);
+    --border-danger: var(--color-border-danger, #7f1d1d);
+    --border-success: var(--color-border-success, #166534);
+    --border-info: var(--color-border-info, #1e3a8a);
+
+    --ring-primary: var(--color-ring-primary, #e4e4e7);
+    --ring-info: var(--color-ring-info, #60a5fa);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg-primary: var(--color-background-primary, #141416);
+      --bg-secondary: var(--color-background-secondary, #1c1c20);
+      --bg-tertiary: var(--color-background-tertiary, #27272c);
+      --bg-inverse: var(--color-background-inverse, #f4f4f5);
+      --bg-info: var(--color-background-info, #172554);
+      --bg-danger: var(--color-background-danger, #3b1518);
+      --bg-success: var(--color-background-success, #112a1c);
+
+      --text-primary: var(--color-text-primary, #f4f4f5);
+      --text-secondary: var(--color-text-secondary, #a1a1aa);
+      --text-tertiary: var(--color-text-tertiary, #82828c);
+      --text-inverse: var(--color-text-inverse, #141416);
+      --text-info: var(--color-text-info, #93c5fd);
+      --text-danger: var(--color-text-danger, #fca5a5);
+      --text-success: var(--color-text-success, #86efac);
+
+      --border-primary: var(--color-border-primary, #3f3f46);
+      --border-secondary: var(--color-border-secondary, #27272a);
+      --border-danger: var(--color-border-danger, #7f1d1d);
+      --border-success: var(--color-border-success, #166534);
+      --border-info: var(--color-border-info, #1e3a8a);
+
+      --ring-primary: var(--color-ring-primary, #e4e4e7);
+      --ring-info: var(--color-ring-info, #60a5fa);
+    }
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button, input {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  pre:focus-visible {
+    outline: 2px solid var(--ring-info);
+    outline-offset: 2px;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  /* Header */
+  .header {
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--border-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .snapshot-tag {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-secondary);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+
+  .goal-heading {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Idea list */
+  .idea-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .idea-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-secondary);
+    background: var(--bg-primary);
+    transition: background-color 120ms ease;
+  }
+
+  .idea-row:hover {
+    background: var(--bg-secondary);
+  }
+
+  .idea-row.is-active {
+    background: var(--bg-secondary);
+  }
+
+  .idea-row.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--text-primary);
+  }
+
+  .idea-row.is-compared {
+    background: var(--bg-secondary);
+  }
+
+  .idea-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 6px 12px 18px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+  }
+
+  .idea-index {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 999px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+
+  .idea-row.is-active .idea-index {
+    background: var(--bg-inverse);
+    border-color: var(--bg-inverse);
+    color: var(--text-inverse);
+  }
+
+  .idea-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .idea-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .idea-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    color: var(--text-primary);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .pill-favorite {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--bg-inverse);
+    color: var(--text-inverse);
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .pill-updated {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .idea-summary {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .row-aside {
+    flex: 0 0 auto;
+    padding: 11px 16px 11px 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .compare-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+  }
+
+  .compare-toggle:hover {
+    border-color: var(--border-primary);
+    color: var(--text-primary);
+  }
+
+  .compare-toggle[aria-pressed="true"] {
+    background: var(--bg-inverse);
+    border-color: var(--bg-inverse);
+    color: var(--text-inverse);
+  }
+
+  .compare-box {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1.5px solid currentColor;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+
+  /* Compare hint strip when 1 idea is checked */
+  .compare-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 18px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-secondary);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .text-link-btn {
+    border: 0;
+    background: transparent;
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .text-link-btn:hover {
+    color: var(--text-primary);
+  }
+
+  /* Collapsed bar */
+  .collapsed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--bg-primary);
+  }
+
+  .collapsed-label {
+    font-size: 12.5px;
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Shared detail area */
+  .detail-panel {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--bg-primary);
+  }
+
+  .detail-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
+  .detail-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.35;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 68ch;
+  }
+
+  .criterion {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .criterion-label {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .criterion-text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Compare view */
+  .compare-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
+  .compare-heading-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .compare-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .compare-col-headers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-secondary);
+  }
+
+  .compare-col-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .compare-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .compare-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-secondary);
+  }
+
+  .compare-group:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .compare-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .compare-cell-idea {
+    display: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Narrow viewport: stack by criterion */
+  @media (max-width: 599px) {
+    .header {
+      padding: 12px 14px 10px;
+    }
+
+    .idea-select {
+      padding: 11px 4px 11px 14px;
+    }
+
+    .row-aside {
+      padding: 10px 12px 10px 0;
+    }
+
+    .detail-panel {
+      padding: 14px;
+    }
+
+    .collapsed-bar,
+    .compare-hint {
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+
+    .compare-col-headers {
+      display: none;
+    }
+
+    .compare-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .compare-cell-idea {
+      display: block;
+    }
+
+    .compare-cell + .compare-cell {
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-secondary);
+    }
+  }
+
+  /* Action bar & Buttons */
+  .action-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-secondary);
+  }
+
+  .action-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-secondary);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    border-color: var(--bg-inverse);
+    background: var(--bg-inverse);
+    color: var(--text-inverse);
+    font-weight: 600;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--bg-inverse);
+    opacity: 0.88;
+  }
+
+  .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+  }
+
+  .btn[aria-pressed="true"] {
+    background: var(--bg-tertiary);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+
+  .btn-primary[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--bg-tertiary);
+    opacity: 1;
+  }
+
+  /* Inline forms (Refine & Combine) */
+  .inline-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-secondary);
+  }
+
+  .inline-form-title {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .inline-form-help {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .text-input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .slot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .slot-legend {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    padding: 0;
+  }
+
+  .slot-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-primary);
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  .slot-option:hover {
+    border-color: var(--border-primary);
+  }
+
+  .slot-option.is-selected {
+    border-color: var(--text-primary);
+    background: var(--bg-primary);
+  }
+
+  .slot-option input[type="radio"] {
+    margin: 0;
+    flex: 0 0 auto;
+    accent-color: var(--text-primary);
+  }
+
+  .slot-option-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .slot-option-meta {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  /* Notices, Brief preview, and Fallback boxes */
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+  }
+
+  .notice.is-success {
+    background: var(--bg-success);
+    border-color: var(--border-success);
+    color: var(--text-success);
+  }
+
+  .notice.is-error {
+    background: var(--bg-danger);
+    border-color: var(--border-danger);
+    color: var(--text-danger);
+  }
+
+  .copy-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 13px;
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-secondary);
+  }
+
+  .copy-box-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+  }
+
+  .copy-box-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .copy-box-pre {
+    margin: 0;
+    padding: 10px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: all;
+    -webkit-user-select: all;
+  }
+
+  .loading-state,
+  .error-state {
+    padding: 24px 18px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .error-state {
+    color: var(--text-danger);
+  }
+</style>
+</head>
+<body>
+<main id="root" class="app" aria-label="Entropy Swarm Shortlist">
+  <div class="loading-state">Loading shortlist…</div>
+</main>
+<script>
+(() => {
+  "use strict";
+
+  // SEP-1865 MCP App JSON-RPC 2.0 bridge
+  let nextRpcId = 1;
+  const pendingRpc = new Map();
+  let hostCapabilities = {};
+  const appliedHostVarKeys = new Set();
+
+  function postRpc(msg) {
+    window.parent.postMessage(msg, "*");
+  }
+
+  function rpcRequest(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = nextRpcId++;
+      pendingRpc.set(id, { resolve, reject });
+      postRpc({ jsonrpc: "2.0", id, method, params: params || {} });
+    });
+  }
+
+  function rpcNotify(method, params) {
+    postRpc({ jsonrpc: "2.0", method, params: params || {} });
+  }
+
+  function applyHostContext(hostContext) {
+    if (!hostContext || typeof hostContext !== "object") return;
+    const rootEl = document.documentElement;
+    const rootStyle = rootEl.style;
+    const hasTheme = hostContext.theme === "dark" || hostContext.theme === "light";
+    if (hasTheme) {
+      rootEl.setAttribute("data-theme", hostContext.theme);
+    }
+    const vars = hostContext.styles && hostContext.styles.variables;
+    if (vars && typeof vars === "object") {
+      for (const prevKey of Array.from(appliedHostVarKeys)) {
+        if (!(prevKey in vars)) {
+          rootStyle.removeProperty(prevKey);
+          appliedHostVarKeys.delete(prevKey);
+        }
+      }
+      for (const [k, v] of Object.entries(vars)) {
+        if (typeof v === "string" && k.startsWith("--")) {
+          rootStyle.setProperty(k, v);
+          appliedHostVarKeys.add(k);
+        }
+      }
+    } else if (hasTheme && appliedHostVarKeys.size > 0) {
+      for (const prevKey of Array.from(appliedHostVarKeys)) {
+        rootStyle.removeProperty(prevKey);
+        appliedHostVarKeys.delete(prevKey);
+      }
+    }
+  }
+
+  let resizeRaf = 0;
+  let lastReportedHeight = 0;
+  function reportSize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      const root = document.getElementById("root");
+      if (!root) return;
+      const h = Math.ceil(root.getBoundingClientRect().height);
+      if (h > 0 && Math.abs(h - lastReportedHeight) >= 1) {
+        lastReportedHeight = h;
+        rpcNotify("ui/notifications/size-changed", { height: h });
+      }
+    });
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(reportSize);
+    ro.observe(document.getElementById("root"));
+  }
+
+  // Application state
+  const state = {
+    data: null,
+    orderedIdeas: [],
+    activeId: "",
+    lastFocusedId: "",
+    expanded: true,
+    compareIds: [],
+    inlineForm: null, // null | "refine" | "combine"
+    refineText: "",
+    combineReplaceId: "",
+    combineInstructions: "",
+    sending: false,
+    sendingLabel: "",
+    statusText: "",
+    statusKind: "", // "" | "success" | "error"
+    fallbackMessage: "",
+    fallbackCopied: false,
+    briefPreviewVisible: false,
+    briefText: "",
+    briefCopied: false,
+    briefFallbackNotice: "",
+    fatalError: "",
+  };
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === undefined || v === null || v === false) continue;
+        if (k === "class") {
+          node.className = v;
+        } else if (k === "text") {
+          node.textContent = v;
+        } else if (k === "value" && (tag === "input" || tag === "textarea")) {
+          node.value = String(v);
+        } else if (k === "checked" && tag === "input") {
+          node.checked = Boolean(v);
+        } else if (k.startsWith("on") && typeof v === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), v);
+        } else {
+          node.setAttribute(k, v === true ? "" : String(v));
+        }
+      }
+    }
+    if (children !== undefined && children !== null) {
+      const list = Array.isArray(children) ? children : [children];
+      for (const child of list) {
+        if (child === null || child === undefined || child === false) continue;
+        node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+      }
+    }
+    return node;
+  }
+
+  function findIdea(id) {
+    return state.orderedIdeas.find((item) => item.id === id) || null;
+  }
+
+  function isCompareMode() {
+    return state.compareIds.length === 2;
+  }
+
+  function hydrate(structured) {
+    if (!structured || typeof structured !== "object" || !Array.isArray(structured.ideas) || structured.ideas.length === 0) {
+      return;
+    }
+    const favoriteId = typeof structured.favoriteId === "string" ? structured.favoriteId : "";
+    const ideas = structured.ideas.slice();
+    const favIndex = ideas.findIndex((i) => i && i.id === favoriteId);
+    if (favIndex > 0) {
+      const [fav] = ideas.splice(favIndex, 1);
+      ideas.unshift(fav);
+    }
+
+    state.data = {
+      snapshotId: String(structured.snapshotId || ""),
+      goal: String(structured.goal || ""),
+      favoriteId: favoriteId || (ideas[0] ? String(ideas[0].id) : ""),
+      parentId: structured.parentId ? String(structured.parentId) : "",
+      changedId: structured.changedId ? String(structured.changedId) : "",
+    };
+    state.orderedIdeas = ideas.map((item) => ({
+      id: String(item.id || ""),
+      title: String(item.title || ""),
+      summary: String(item.summary || ""),
+      how: String(item.how || ""),
+      fit: String(item.fit || ""),
+      tradeoff: String(item.tradeoff || ""),
+    }));
+
+    const initialActive = state.orderedIdeas[0] ? state.orderedIdeas[0].id : "";
+    state.activeId = initialActive;
+    state.lastFocusedId = initialActive;
+    state.expanded = true;
+    state.compareIds = [];
+    state.inlineForm = null;
+    state.refineText = "";
+    state.combineReplaceId = "";
+    state.combineInstructions = "";
+    state.sending = false;
+    state.sendingLabel = "";
+    state.statusText = "";
+    state.statusKind = "";
+    state.fallbackMessage = "";
+    state.fallbackCopied = false;
+    state.briefPreviewVisible = false;
+    state.briefText = "";
+    state.briefCopied = false;
+    state.briefFallbackNotice = "";
+    state.fatalError = "";
+
+    render();
+  }
+
+  function clearTransientFeedback() {
+    state.statusText = "";
+    state.statusKind = "";
+    state.fallbackMessage = "";
+    state.fallbackCopied = false;
+  }
+
+  function selectRow(ideaId) {
+    if (isCompareMode()) {
+      state.compareIds = [];
+      state.inlineForm = null;
+      state.activeId = ideaId;
+      state.lastFocusedId = ideaId;
+      state.expanded = true;
+      state.briefPreviewVisible = false;
+      state.briefFallbackNotice = "";
+      state.briefCopied = false;
+      render();
+      return;
+    }
+
+    if (state.activeId === ideaId) {
+      state.expanded = !state.expanded;
+      if (!state.expanded) {
+        state.inlineForm = null;
+        state.briefPreviewVisible = false;
+      }
+    } else {
+      state.activeId = ideaId;
+      state.lastFocusedId = ideaId;
+      state.expanded = true;
+      state.inlineForm = null;
+      state.refineText = "";
+      state.briefPreviewVisible = false;
+      state.briefFallbackNotice = "";
+      state.briefCopied = false;
+    }
+    render();
+  }
+
+  function toggleExpanded() {
+    if (isCompareMode()) return;
+    state.expanded = !state.expanded;
+    if (!state.expanded) {
+      state.inlineForm = null;
+      state.briefPreviewVisible = false;
+    }
+    render();
+  }
+
+  function toggleCompare(ideaId) {
+    const idx = state.compareIds.indexOf(ideaId);
+    if (idx >= 0) {
+      const wasComparing = isCompareMode();
+      state.compareIds.splice(idx, 1);
+      if (wasComparing) {
+        state.inlineForm = null;
+        state.combineReplaceId = "";
+        state.combineInstructions = "";
+        state.activeId = state.lastFocusedId || state.activeId;
+        state.expanded = true;
+      }
+    } else {
+      if (state.compareIds.length < 2) {
+        if (state.compareIds.length === 1) {
+          state.lastFocusedId = state.activeId || state.orderedIdeas[0]?.id || "";
+          state.inlineForm = null;
+          state.combineReplaceId = "";
+          state.combineInstructions = "";
+          state.briefPreviewVisible = false;
+        }
+        state.compareIds.push(ideaId);
+      } else {
+        // Keep 2 selected by cycling the second slot cleanly.
+        state.compareIds = [state.compareIds[1], ideaId];
+        state.inlineForm = null;
+        state.combineReplaceId = "";
+        state.combineInstructions = "";
+      }
+    }
+    render();
+  }
+
+  function exitCompare() {
+    state.compareIds = [];
+    state.inlineForm = null;
+    state.combineReplaceId = "";
+    state.combineInstructions = "";
+    state.activeId = state.lastFocusedId || (state.orderedIdeas[0] ? state.orderedIdeas[0].id : "");
+    state.expanded = true;
+    render();
+  }
+
+  function formatFollowUp({ action, target, sources, replace, instructions }) {
+    const lines = [
+      "Entropy Swarm follow-up:",
+      `- Action: ${action}`,
+      `- Snapshot: ${state.data.snapshotId}`,
+    ];
+    if (action === "combine") {
+      lines.push(`- Sources: ${sources[0]}, ${sources[1]}`);
+      lines.push(`- Replace: ${replace}`);
+    } else if (target) {
+      lines.push(`- Target: ${target}`);
+    }
+    const trimmed = typeof instructions === "string" ? instructions.trim() : "";
+    if (trimmed) {
+      lines.push(`- Instructions: ${trimmed}`);
+    }
+    return lines.join("\n");
+  }
+
+  function formatBrief(idea) {
+    const goal = state.data.goal;
+    const prompt = `Turn "${idea.title}" into a concrete implementation plan for the goal "${goal}", accounting for the main trade-off and starting with the smallest first step.`;
+    return [
+      `Goal: ${goal}`,
+      "",
+      `Title: ${idea.title}`,
+      "",
+      "Summary:",
+      idea.summary,
+      "",
+      "How it works:",
+      idea.how,
+      "",
+      "Why it fits:",
+      idea.fit,
+      "",
+      "Main trade-off:",
+      idea.tradeoff,
+      "",
+      "Suggested planning prompt:",
+      prompt,
+    ].join("\n");
+  }
+
+  async function tryCopyText(text) {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  let briefCopiedTimer = 0;
+  let fallbackCopiedTimer = 0;
+
+  async function handleCopyBrief(idea) {
+    const brief = formatBrief(idea);
+    state.briefText = brief;
+    state.briefFallbackNotice = "";
+    const ok = await tryCopyText(brief);
+    if (ok) {
+      state.briefCopied = true;
+      state.statusText = `Copied brief for "${idea.title}".`;
+      state.statusKind = "success";
+      render();
+      clearTimeout(briefCopiedTimer);
+      briefCopiedTimer = setTimeout(() => {
+        if (state.briefCopied) {
+          state.briefCopied = false;
+          render();
+        }
+      }, 2000);
+    } else {
+      state.briefCopied = false;
+      state.briefPreviewVisible = true;
+      state.briefFallbackNotice = "Clipboard access isn't available here — select and copy the brief below.";
+      render();
+    }
+  }
+
+  async function sendFollowUp(payload, label) {
+    if (state.sending || !state.data) return;
+    const text = formatFollowUp(payload);
+    state.sending = true;
+    state.sendingLabel = label;
+    state.statusText = `Sending ${label}…`;
+    state.statusKind = "";
+    state.fallbackMessage = "";
+    state.fallbackCopied = false;
+    render();
+
+    if (!hostCapabilities || !hostCapabilities.message) {
+      state.sending = false;
+      state.sendingLabel = "";
+      state.statusText = "Direct chat send isn't available in this view — copy and paste the follow-up below.";
+      state.statusKind = "error";
+      state.fallbackMessage = text;
+      render();
+      return;
+    }
+
+    try {
+      const res = await rpcRequest("ui/message", {
+        role: "user",
+        content: [{ type: "text", text }],
+      });
+      if (res && res.isError) {
+        const errDetail = typeof res.error === "string" ? res.error : "";
+        state.sending = false;
+        state.sendingLabel = "";
+        state.statusText = errDetail
+          ? `Host returned an error (${errDetail}) — retry or copy the follow-up below.`
+          : "Host could not send the follow-up — retry or copy the message below.";
+        state.statusKind = "error";
+        state.fallbackMessage = text;
+        render();
+        return;
+      }
+
+      state.sending = false;
+      state.sendingLabel = "";
+      state.inlineForm = null;
+      state.refineText = "";
+      state.combineReplaceId = "";
+      state.combineInstructions = "";
+      state.statusText = `Sent ${label} request to chat.`;
+      state.statusKind = "success";
+      state.fallbackMessage = "";
+      render();
+    } catch (err) {
+      state.sending = false;
+      state.sendingLabel = "";
+      state.statusText = err && err.message
+        ? `Could not send follow-up (${err.message}) — retry or copy below.`
+        : "Could not send follow-up — retry or copy the message below.";
+      state.statusKind = "error";
+      state.fallbackMessage = text;
+      render();
+    }
+  }
+
+  function renderStatusAndFallback(container) {
+    if (state.statusText) {
+      const cls = state.statusKind === "success"
+        ? "notice is-success"
+        : state.statusKind === "error"
+          ? "notice is-error"
+          : "notice";
+      container.appendChild(el("div", {
+        class: cls,
+        role: "status",
+        "aria-live": "polite",
+        "data-role": "status-notice",
+      }, [
+        el("span", { text: state.statusText }),
+        !state.sending ? el("button", {
+          type: "button",
+          class: "btn-ghost",
+          "aria-label": "Dismiss notice",
+          text: "Dismiss",
+          onClick: () => {
+            state.statusText = "";
+            state.statusKind = "";
+            render();
+          },
+        }) : null,
+      ]));
+    }
+
+    if (state.fallbackMessage) {
+      container.appendChild(el("div", {
+        class: "copy-box",
+        "data-role": "message-fallback",
+      }, [
+        el("div", { class: "copy-box-header" }, [
+          el("span", { class: "copy-box-title", text: "Follow-up message" }),
+          el("div", { class: "action-group" }, [
+            el("button", {
+              type: "button",
+              class: "btn",
+              "data-action": "copy-fallback",
+              text: state.fallbackCopied ? "Copied" : "Copy message",
+              onClick: async () => {
+                const ok = await tryCopyText(state.fallbackMessage);
+                if (ok) {
+                  state.fallbackCopied = true;
+                  render();
+                  clearTimeout(fallbackCopiedTimer);
+                  fallbackCopiedTimer = setTimeout(() => {
+                    if (state.fallbackCopied) {
+                      state.fallbackCopied = false;
+                      render();
+                    }
+                  }, 1800);
+                }
+              },
+            }),
+            el("button", {
+              type: "button",
+              class: "btn-ghost",
+              text: "Close",
+              onClick: () => {
+                state.fallbackMessage = "";
+                state.fallbackCopied = false;
+                render();
+              },
+            }),
+          ]),
+        ]),
+        el("pre", {
+          class: "copy-box-pre",
+          tabindex: "0",
+          "data-role": "fallback-pre",
+          text: state.fallbackMessage,
+        }),
+      ]));
+    }
+  }
+
+  function renderRefineForm(idea) {
+    const inputId = "refine-instructions-input";
+    const sendBtn = el("button", {
+      type: "submit",
+      class: "btn btn-primary",
+      "data-action": "refine-submit",
+      disabled: state.sending || !state.refineText.trim(),
+      text: state.sending ? "Sending…" : "Send",
+    });
+
+    const input = el("input", {
+      id: inputId,
+      type: "text",
+      class: "text-input",
+      placeholder: "Describe how to adjust this idea…",
+      value: state.refineText,
+      disabled: state.sending,
+      "aria-label": "Refine instructions",
+      onInput: (e) => {
+        state.refineText = e.target.value;
+        sendBtn.disabled = state.sending || !state.refineText.trim();
+      },
+    });
+
+    const form = el("form", {
+      class: "inline-form",
+      "data-role": "refine-form",
+      onSubmit: (e) => {
+        e.preventDefault();
+        if (!state.refineText.trim() || state.sending) return;
+        sendFollowUp(
+          { action: "refine", target: idea.id, instructions: state.refineText },
+          "Refine"
+        );
+      },
+    }, [
+      el("label", { class: "inline-form-title", for: inputId, text: `Refine "${idea.title}"` }),
+      input,
+      el("div", { class: "form-actions" }, [
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "refine-cancel",
+          disabled: state.sending,
+          text: "Cancel",
+          onClick: () => {
+            state.inlineForm = null;
+            render();
+          },
+        }),
+        sendBtn,
+      ]),
+    ]);
+
+    requestAnimationFrame(() => {
+      if (document.activeElement !== input && !state.sending) {
+        input.focus();
+      }
+    });
+    return form;
+  }
+
+  function renderCombineForm(ideaA, ideaB) {
+    const confirmBtn = el("button", {
+      type: "submit",
+      class: "btn btn-primary",
+      "data-action": "combine-confirm",
+      disabled: state.sending || !state.combineReplaceId,
+      text: state.sending ? "Sending…" : "Confirm combine",
+    });
+
+    const sourceIds = new Set([ideaA.id, ideaB.id]);
+    const optionNodes = [];
+
+    for (let idx = 0; idx < state.orderedIdeas.length; idx++) {
+      const slot = state.orderedIdeas[idx];
+      const radioId = `combine-slot-${idx}`;
+      const isSelected = state.combineReplaceId === slot.id;
+      const metaText = sourceIds.has(slot.id) ? "Comparing" : "Third slot";
+      const radio = el("input", {
+        id: radioId,
+        type: "radio",
+        name: "combine-replace",
+        value: slot.id,
+        checked: isSelected,
+        disabled: state.sending,
+        onChange: () => {
+          state.combineReplaceId = slot.id;
+          confirmBtn.disabled = state.sending || !state.combineReplaceId;
+          for (const opt of optionNodes) {
+            opt.classList.toggle("is-selected", opt.dataset.slotId === slot.id);
+          }
+        },
+      });
+      const label = el("label", {
+        class: `slot-option${isSelected ? " is-selected" : ""}`,
+        for: radioId,
+        "data-slot-id": slot.id,
+      }, [
+        radio,
+        el("span", { class: "slot-option-title", text: `${idx + 1}. ${slot.title}` }),
+        el("span", { class: "slot-option-meta", text: metaText }),
+      ]);
+      optionNodes.push(label);
+    }
+
+    const instructionsId = "combine-instructions-input";
+    const instructionsInput = el("input", {
+      id: instructionsId,
+      type: "text",
+      class: "text-input",
+      placeholder: "Optional instructions for combining…",
+      value: state.combineInstructions,
+      disabled: state.sending,
+      "aria-label": "Optional combine instructions",
+      onInput: (e) => {
+        state.combineInstructions = e.target.value;
+      },
+    });
+
+    return el("form", {
+      class: "inline-form",
+      "data-role": "combine-form",
+      onSubmit: (e) => {
+        e.preventDefault();
+        if (!state.combineReplaceId || state.sending) return;
+        sendFollowUp(
+          {
+            action: "combine",
+            sources: [ideaA.id, ideaB.id],
+            replace: state.combineReplaceId,
+            instructions: state.combineInstructions,
+          },
+          "Combine"
+        );
+      },
+    }, [
+      el("p", { class: "inline-form-title", text: `Combine "${ideaA.title}" + "${ideaB.title}"` }),
+      el("fieldset", { class: "slot-list" }, [
+        el("legend", { class: "slot-legend", text: "Choose which shortlist slot the combined idea will replace:" }),
+        ...optionNodes,
+      ]),
+      instructionsInput,
+      el("div", { class: "form-actions" }, [
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "combine-cancel",
+          disabled: state.sending,
+          text: "Cancel",
+          onClick: () => {
+            state.inlineForm = null;
+            state.combineReplaceId = "";
+            state.combineInstructions = "";
+            render();
+          },
+        }),
+        confirmBtn,
+      ]),
+    ]);
+  }
+
+  function renderSingleDetail(idea) {
+    const panel = el("section", {
+      id: "detail-panel",
+      class: "detail-panel",
+      "aria-label": `Details for ${idea.title}`,
+      "data-mode": "single",
+      "data-active-id": idea.id,
+    });
+
+    panel.appendChild(el("div", { class: "detail-header" }, [
+      el("h2", { class: "detail-title", text: idea.title }),
+      el("button", {
+        type: "button",
+        class: "btn-ghost",
+        "data-action": "toggle-collapse",
+        "aria-expanded": "true",
+        "aria-controls": "detail-panel",
+        text: "Collapse",
+        onClick: toggleExpanded,
+      }),
+    ]));
+
+    panel.appendChild(el("div", { class: "detail-body" }, [
+      el("div", { class: "criterion" }, [
+        el("h3", { class: "criterion-label", text: "How it works" }),
+        el("p", { class: "criterion-text", "data-field": "how", text: idea.how }),
+      ]),
+      el("div", { class: "criterion" }, [
+        el("h3", { class: "criterion-label", text: "Why it fits" }),
+        el("p", { class: "criterion-text", "data-field": "fit", text: idea.fit }),
+      ]),
+      el("div", { class: "criterion" }, [
+        el("h3", { class: "criterion-label", text: "Main trade-off" }),
+        el("p", { class: "criterion-text", "data-field": "tradeoff", text: idea.tradeoff }),
+      ]),
+    ]));
+
+    const refineOpen = state.inlineForm === "refine";
+    panel.appendChild(el("div", { class: "action-footer" }, [
+      el("div", { class: "action-group" }, [
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "refine",
+          "aria-pressed": refineOpen ? "true" : "false",
+          disabled: state.sending,
+          text: "Refine",
+          onClick: () => {
+            clearTransientFeedback();
+            state.inlineForm = refineOpen ? null : "refine";
+            render();
+          },
+        }),
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "challenge",
+          disabled: state.sending,
+          text: state.sending && state.sendingLabel === "Challenge" ? "Sending…" : "Challenge",
+          onClick: () => {
+            state.inlineForm = null;
+            sendFollowUp({ action: "challenge", target: idea.id }, "Challenge");
+          },
+        }),
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "surprise",
+          disabled: state.sending,
+          text: state.sending && state.sendingLabel === "Surprise me" ? "Sending…" : "Surprise me",
+          onClick: () => {
+            state.inlineForm = null;
+            sendFollowUp({ action: "surprise", target: idea.id }, "Surprise me");
+          },
+        }),
+      ]),
+      el("div", { class: "action-group" }, [
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "copy-brief",
+          text: state.briefCopied ? "Copied brief" : "Copy brief",
+          onClick: () => handleCopyBrief(idea),
+        }),
+        el("button", {
+          type: "button",
+          class: "btn-ghost",
+          "data-action": "toggle-brief-preview",
+          "aria-expanded": state.briefPreviewVisible ? "true" : "false",
+          text: state.briefPreviewVisible ? "Hide brief" : "Preview",
+          onClick: () => {
+            if (!state.briefPreviewVisible) {
+              state.briefText = formatBrief(idea);
+              state.briefFallbackNotice = "";
+            }
+            state.briefPreviewVisible = !state.briefPreviewVisible;
+            render();
+          },
+        }),
+      ]),
+    ]));
+
+    if (refineOpen) {
+      panel.appendChild(renderRefineForm(idea));
+    }
+
+    if (state.briefPreviewVisible) {
+      const briefContent = state.briefText || formatBrief(idea);
+      panel.appendChild(el("div", {
+        class: "copy-box",
+        "data-role": "brief-box",
+      }, [
+        el("div", { class: "copy-box-header" }, [
+          el("span", {
+            class: "copy-box-title",
+            text: state.briefFallbackNotice || `Brief — ${idea.title}`,
+          }),
+          el("button", {
+            type: "button",
+            class: "btn-ghost",
+            "data-action": "close-brief",
+            text: "Hide",
+            onClick: () => {
+              state.briefPreviewVisible = false;
+              state.briefFallbackNotice = "";
+              render();
+            },
+          }),
+        ]),
+        el("pre", {
+          class: "copy-box-pre",
+          tabindex: "0",
+          "data-role": "brief-pre",
+          text: briefContent,
+        }),
+      ]));
+    }
+
+    renderStatusAndFallback(panel);
+    return panel;
+  }
+
+  function renderCompareDetail(ideaA, ideaB) {
+    const combineOpen = state.inlineForm === "combine";
+    const panel = el("section", {
+      id: "detail-panel",
+      class: "detail-panel",
+      "aria-label": `Comparing ${ideaA.title} and ${ideaB.title}`,
+      "data-mode": "compare",
+      "data-compare-ids": `${ideaA.id},${ideaB.id}`,
+    });
+
+    panel.appendChild(el("div", { class: "compare-header" }, [
+      el("div", { class: "compare-heading-group" }, [
+        el("span", { class: "eyebrow", text: "Side-by-side comparison" }),
+        el("h2", { class: "detail-title", text: `${ideaA.title} vs. ${ideaB.title}` }),
+      ]),
+      el("div", { class: "compare-actions" }, [
+        el("button", {
+          type: "button",
+          class: "btn btn-primary",
+          "data-action": "combine",
+          "aria-pressed": combineOpen ? "true" : "false",
+          disabled: state.sending,
+          text: "Combine",
+          onClick: () => {
+            clearTransientFeedback();
+            if (combineOpen) {
+              state.inlineForm = null;
+            } else {
+              state.inlineForm = "combine";
+              state.combineReplaceId = "";
+              state.combineInstructions = "";
+            }
+            render();
+          },
+        }),
+        el("button", {
+          type: "button",
+          class: "btn",
+          "data-action": "exit-compare",
+          text: "Exit compare",
+          onClick: exitCompare,
+        }),
+      ]),
+    ]));
+
+    if (combineOpen) {
+      panel.appendChild(renderCombineForm(ideaA, ideaB));
+    }
+
+    renderStatusAndFallback(panel);
+
+    panel.appendChild(el("div", { class: "compare-col-headers", "aria-hidden": "true" }, [
+      el("div", { class: "compare-col-title" }, [
+        el("span", { text: ideaA.title }),
+        ideaA.id === state.data.favoriteId ? el("span", { class: "pill-favorite", text: "Best fit" }) : null,
+      ]),
+      el("div", { class: "compare-col-title" }, [
+        el("span", { text: ideaB.title }),
+        ideaB.id === state.data.favoriteId ? el("span", { class: "pill-favorite", text: "Best fit" }) : null,
+      ]),
+    ]));
+
+    const criteria = [
+      { key: "how", label: "How it works" },
+      { key: "fit", label: "Why it fits" },
+      { key: "tradeoff", label: "Main trade-off" },
+    ];
+
+    panel.appendChild(el("div", { class: "compare-groups" }, criteria.map(({ key, label }) =>
+      el("div", { class: "compare-group", "data-criterion": key }, [
+        el("h3", { class: "criterion-label", text: label }),
+        el("div", { class: "compare-grid" }, [
+          el("div", { class: "compare-cell", "data-idea-id": ideaA.id }, [
+            el("span", { class: "compare-cell-idea", text: ideaA.title }),
+            el("p", { class: "criterion-text", text: ideaA[key] }),
+          ]),
+          el("div", { class: "compare-cell", "data-idea-id": ideaB.id }, [
+            el("span", { class: "compare-cell-idea", text: ideaB.title }),
+            el("p", { class: "criterion-text", text: ideaB[key] }),
+          ]),
+        ]),
+      ])
+    )));
+
+    return panel;
+  }
+
+  function render() {
+    const root = document.getElementById("root");
+    root.replaceChildren();
+
+    if (state.fatalError && !state.data) {
+      root.appendChild(el("div", { class: "error-state", role: "alert", text: state.fatalError }));
+      reportSize();
+      return;
+    }
+
+    if (!state.data || state.orderedIdeas.length === 0) {
+      root.appendChild(el("div", { class: "loading-state", text: "Waiting for shortlist…" }));
+      reportSize();
+      return;
+    }
+
+    const comparing = isCompareMode();
+
+    // Header
+    const headerMeta = [el("span", { class: "eyebrow", text: "Goal" })];
+    if (state.data.parentId) {
+      headerMeta.push(el("span", {
+        class: "snapshot-tag",
+        "data-role": "snapshot-tag",
+        title: `Snapshot ${state.data.snapshotId} (from ${state.data.parentId})`,
+        text: "Refined snapshot",
+      }));
+    }
+
+    root.appendChild(el("header", { class: "header" }, [
+      el("div", { class: "header-meta" }, headerMeta),
+      el("h1", { class: "goal-heading", text: state.data.goal }),
+    ]));
+
+    // Three stacked selectable summary rows
+    const listItems = state.orderedIdeas.map((idea, idx) => {
+      const isFavorite = idea.id === state.data.favoriteId;
+      const isUpdated = Boolean(state.data.changedId) && idea.id === state.data.changedId;
+      const isActive = !comparing && state.activeId === idea.id;
+      const isSelectedForCompare = state.compareIds.includes(idea.id);
+      const isRowExpanded = isActive && state.expanded;
+
+      const rowClasses = ["idea-row"];
+      if (isActive) rowClasses.push("is-active");
+      if (isSelectedForCompare) rowClasses.push("is-compared");
+
+      const titleNodes = [
+        el("span", { class: "idea-title", text: idea.title }),
+      ];
+      if (isFavorite) {
+        titleNodes.push(el("span", { class: "pill-favorite", "data-role": "favorite-pill", text: "Best fit" }));
+      }
+      if (isUpdated) {
+        titleNodes.push(el("span", { class: "pill-updated", "data-role": "updated-pill", text: "Updated" }));
+      }
+
+      return el("li", {
+        class: rowClasses.join(" "),
+        "data-idea-id": idea.id,
+        "data-rank": String(idx + 1),
+      }, [
+        el("button", {
+          type: "button",
+          class: "idea-select",
+          "data-action": "select-idea",
+          "data-idea-id": idea.id,
+          "aria-expanded": isRowExpanded ? "true" : "false",
+          "aria-controls": "detail-panel",
+          onClick: () => selectRow(idea.id),
+        }, [
+          el("span", { class: "idea-index", "aria-hidden": "true", text: String(idx + 1) }),
+          el("span", { class: "idea-copy" }, [
+            el("span", { class: "idea-title-line" }, titleNodes),
+            el("span", { class: "idea-summary", text: idea.summary }),
+          ]),
+        ]),
+        el("div", { class: "row-aside" }, [
+          el("button", {
+            type: "button",
+            class: "compare-toggle",
+            "data-action": "toggle-compare",
+            "data-idea-id": idea.id,
+            "aria-pressed": isSelectedForCompare ? "true" : "false",
+            "aria-label": `Compare ${idea.title}`,
+            onClick: () => toggleCompare(idea.id),
+          }, [
+            el("span", { class: "compare-box", "aria-hidden": "true", text: isSelectedForCompare ? "✓" : "" }),
+            el("span", { text: "Compare" }),
+          ]),
+        ]),
+      ]);
+    });
+
+    root.appendChild(el("ol", { class: "idea-list", "aria-label": "Shortlist ideas" }, listItems));
+
+    // Subtle hint when 1 idea is checked for compare
+    if (state.compareIds.length === 1) {
+      const picked = findIdea(state.compareIds[0]);
+      root.appendChild(el("div", { class: "compare-hint", "data-role": "compare-hint" }, [
+        el("span", { text: picked ? `Selected "${picked.title}" — pick one more idea to compare.` : "Pick one more idea to compare." }),
+        el("button", {
+          type: "button",
+          class: "text-link-btn",
+          "data-action": "clear-compare",
+          text: "Clear",
+          onClick: () => {
+            state.compareIds = [];
+            render();
+          },
+        }),
+      ]));
+    }
+
+    // Shared detail area
+    if (comparing) {
+      const ideaA = findIdea(state.compareIds[0]);
+      const ideaB = findIdea(state.compareIds[1]);
+      if (ideaA && ideaB) {
+        root.appendChild(renderCompareDetail(ideaA, ideaB));
+      }
+    } else {
+      const activeIdea = findIdea(state.activeId) || state.orderedIdeas[0];
+      if (state.expanded && activeIdea) {
+        root.appendChild(renderSingleDetail(activeIdea));
+      } else if (activeIdea) {
+        root.appendChild(el("div", {
+          id: "detail-panel",
+          class: "collapsed-bar",
+          "data-mode": "collapsed",
+          "data-active-id": activeIdea.id,
+        }, [
+          el("span", { class: "collapsed-label", text: `Details hidden for "${activeIdea.title}"` }),
+          el("button", {
+            type: "button",
+            class: "btn-ghost",
+            "data-action": "toggle-collapse",
+            "aria-expanded": "false",
+            "aria-controls": "detail-panel",
+            text: "Expand",
+            onClick: toggleExpanded,
+          }),
+        ]));
+      }
+    }
+
+    reportSize();
+  }
+
+  // Keyboard shortcuts (Escape cancels inline form, exits Compare, or closes brief preview)
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (state.inlineForm) {
+      event.preventDefault();
+      state.inlineForm = null;
+      state.combineReplaceId = "";
+      state.combineInstructions = "";
+      render();
+    } else if (isCompareMode()) {
+      event.preventDefault();
+      exitCompare();
+    } else if (state.briefPreviewVisible) {
+      event.preventDefault();
+      state.briefPreviewVisible = false;
+      state.briefFallbackNotice = "";
+      render();
+    }
+  });
+
+  // Incoming MCP App host messages
+  window.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+    // Response to our request
+    if (msg.id !== undefined && !msg.method) {
+      const entry = pendingRpc.get(msg.id);
+      if (entry) {
+        pendingRpc.delete(msg.id);
+        if (msg.error) entry.reject(new Error(msg.error.message || "RPC error"));
+        else entry.resolve(msg.result);
+      }
+      return;
+    }
+
+    // Host request -> respond with {}
+    if (msg.id !== undefined && msg.method) {
+      if (msg.method === "ping" || msg.method === "ui/resource-teardown") {
+        postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
+      }
+      return;
+    }
+
+    // Host notifications
+    if (msg.method === "ui/notifications/host-context-changed") {
+      applyHostContext(msg.params);
+      reportSize();
+    } else if (msg.method === "ui/notifications/tool-result") {
+      let structured = msg.params && msg.params.structuredContent;
+      if (typeof structured === "string") {
+        try { structured = JSON.parse(structured); } catch (_) { structured = null; }
+      }
+      if (structured) hydrate(structured);
+    } else if (msg.method === "ui/notifications/tool-cancelled") {
+      if (!state.data) {
+        state.fatalError = "Shortlist presentation was cancelled.";
+      } else {
+        state.statusText = "Tool call was cancelled.";
+        state.statusKind = "error";
+      }
+      render();
+    }
+  });
+
+  async function init() {
+    try {
+      const res = await rpcRequest("ui/initialize", {
+        appInfo: { name: "entropy-swarm-shortlist", version: "0.2.0" },
+        appCapabilities: { availableDisplayModes: ["inline"] },
+        protocolVersion: "2026-01-26",
+      });
+      hostCapabilities = (res && res.hostCapabilities) || {};
+      if (res && res.hostContext) applyHostContext(res.hostContext);
+      rpcNotify("ui/notifications/initialized", {});
+      reportSize();
+    } catch (err) {
+      state.fatalError = `Could not initialize shortlist: ${err && err.message ? err.message : "unknown error"}`;
+      render();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

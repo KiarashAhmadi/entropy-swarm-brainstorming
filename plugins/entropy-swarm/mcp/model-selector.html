@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entropy Swarm — Select models</title>
+<!-- __GLG_INLINE_CSS__ -->
+<style>
+  :root {
+    --app-font-sans: var(--font-sans, var(--glg-font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
+    --app-font-mono: var(--glg-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--md-sys-color-surface, #f8fafd);
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    font-family: var(--app-font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Layout wrappers stay stacking-context-free (no isolation/z-index:0/transform/opacity<1)
+     so the Tier 1 WebGL2 canvas (z:1) and lifted glass controls (z:2) layer cleanly. */
+  .app {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .selector-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .selector-shell[hidden],
+  .state-view[hidden],
+  .fallback-box[hidden],
+  .validation-banner[hidden],
+  .roster-pills-row[hidden],
+  .family-filter-row[hidden] {
+    display: none;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 12px;
+    min-width: 0;
+  }
+
+  .title-wrap {
+    min-width: 0;
+    flex: 1 1 220px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  .topic {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .header-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 0 1 auto;
+  }
+
+  .summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--md-sys-color-surface-container-high, #e6ecf6);
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    white-space: nowrap;
+  }
+
+  .custom-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: var(--md-sys-color-secondary-container, #c2e7ff);
+    color: var(--md-sys-color-on-secondary-container, #001d35);
+    white-space: nowrap;
+  }
+
+  .custom-pill[hidden] {
+    display: none;
+  }
+
+  /* Mode & Live Strategy Band (M3 Tonal Container — never glass on container) */
+  .mode-strategy-band {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    min-width: 0;
+  }
+
+  .mode-control-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .section-eyebrow {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    letter-spacing: 0.01em;
+  }
+
+  /* Google Blue tonal track behind the travelling clear optical glass lens */
+  .mode-tabs.glg-tabs {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--md-sys-color-primary-container, #d3e3fd) 76%, var(--md-sys-color-surface-container-high, #e6ecf6)) 0%,
+      color-mix(in srgb, var(--md-sys-color-secondary-container, #c2e7ff) 52%, var(--md-sys-color-surface-container-high, #e6ecf6)) 100%
+    );
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 20%, var(--md-sys-color-outline-variant, #c4c7c5));
+    padding: 4px;
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  :root[data-theme='dark'] .mode-tabs.glg-tabs {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--md-sys-color-primary-container, #0842a0) 58%, var(--md-sys-color-surface-container-high, #222936)) 0%,
+      color-mix(in srgb, var(--md-sys-color-secondary-container, #004a77) 44%, var(--md-sys-color-surface-container-high, #222936)) 100%
+    );
+    border-color: color-mix(in srgb, var(--md-sys-color-primary, #a8c7fa) 28%, rgba(255, 255, 255, 0.14));
+  }
+
+  .mode-tabs .glg-tab {
+    height: 32px;
+    padding: 0 13px;
+    font-size: 13px;
+    font-weight: 500;
+    gap: 6px;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+  }
+
+  .mode-tabs .glg-tab:hover:not(:disabled) {
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  .mode-tabs .glg-tab[aria-selected='true'] {
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  .mode-tabs .glg-tab[aria-selected='true'] .mode-tab-icon {
+    color: var(--md-sys-color-primary, #0b57d0);
+  }
+
+  .mode-tab-icon {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    color: currentColor;
+  }
+
+  /* Fallback active styling if GLG lens JS is absent */
+  .mode-tabs:not(:has(.glg-tabs-lens)) .glg-tab[aria-selected='true'] {
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+
+  /* Persistent live strategy explanation panel */
+  .strategy-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding-left: 14px;
+    border-left: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+  }
+
+  .strategy-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+
+  .strategy-headline {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .strategy-count-emphasis {
+    color: var(--md-sys-color-primary, #0b57d0);
+    font-weight: 600;
+  }
+
+  .strategy-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cost-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+
+  .cost-badge[data-cost='low'] {
+    background: var(--md-sys-color-tertiary-container, #c4eed0);
+    color: var(--md-sys-color-on-tertiary-container, #072711);
+    border-color: color-mix(in srgb, var(--md-sys-color-tertiary, #146c2e) 22%, transparent);
+  }
+
+  .cost-badge[data-cost='medium'] {
+    background: var(--md-sys-color-primary-container, #d3e3fd);
+    color: var(--md-sys-color-on-primary-container, #041e49);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 22%, transparent);
+  }
+
+  .cost-badge[data-cost='high'] {
+    background: #fef3c7;
+    color: #5c3200;
+    border-color: rgba(180, 83, 9, 0.24);
+  }
+
+  :root[data-theme='dark'] .cost-badge[data-cost='high'] {
+    background: #452600;
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.28);
+  }
+
+  .cost-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: 0 0 auto;
+  }
+
+  .strategy-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-sep {
+    color: var(--md-sys-color-outline, #747775);
+  }
+
+  .strategy-desc {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.42;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Toolbar: Roster actions + Set all thinking */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    min-width: 0;
+  }
+
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .toolbar-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    white-space: nowrap;
+  }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--glg-row-sm, 32px);
+    padding: 0 12px;
+    border-radius: 9999px;
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    font-family: var(--app-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .tool-btn:hover:not(:disabled) {
+    background: var(--md-sys-color-surface-container-high, #e6ecf6);
+    border-color: var(--md-sys-color-outline, #747775);
+  }
+
+  .tool-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 2px;
+  }
+
+  .tool-btn:disabled {
+    cursor: not-allowed;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface, #1f1f1f) 8%, transparent);
+    color: color-mix(in srgb, var(--md-sys-color-on-surface, #1f1f1f) 38%, transparent);
+    border-color: transparent;
+  }
+
+  .tool-btn[hidden] {
+    display: none;
+  }
+
+  /* Family filter row (M3 tonal chips) */
+  .family-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fam-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--glg-row-sm, 32px);
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    font-family: var(--app-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .fam-filter-btn:hover {
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  .fam-filter-btn[aria-pressed='true'] {
+    background: var(--md-sys-color-secondary-container, #c2e7ff);
+    color: var(--md-sys-color-on-secondary-container, #001d35);
+    border-color: transparent;
+  }
+
+  .fam-filter-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 2px;
+  }
+
+  /* Model catalog (M3 Tonal Surface Cards — NEVER glass) */
+  .catalog-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .family-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .family-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .family-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+  }
+
+  .fam-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+
+  .fam-Gemini { background: #1a73e8; }
+  .fam-Claude { background: #d97706; }
+  .fam-GPT    { background: #188038; }
+  .fam-Other  { background: #6555eb; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease,
+      box-shadow 140ms ease;
+    cursor: pointer;
+    user-select: none;
+    min-width: 0;
+  }
+
+  .card:hover {
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    border-color: var(--md-sys-color-outline, #747775);
+  }
+
+  .card:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 2px;
+  }
+
+  .card.selected {
+    background: color-mix(in srgb, var(--md-sys-color-primary-container, #d3e3fd) 34%, var(--md-sys-color-surface-container-lowest, #ffffff));
+    border-color: var(--md-sys-color-primary, #0b57d0);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 40%, transparent);
+  }
+
+  :root[data-theme='dark'] .card.selected {
+    background: color-mix(in srgb, var(--md-sys-color-primary-container, #0842a0) 36%, var(--md-sys-color-surface-container-low, #131820));
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .card-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .check {
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    border: 1.5px solid var(--md-sys-color-outline, #747775);
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: transparent;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+
+  .card.selected .check {
+    border-color: var(--md-sys-color-primary, #0b57d0);
+    background: var(--md-sys-color-primary, #0b57d0);
+    color: var(--md-sys-color-on-primary, #ffffff);
+  }
+
+  .model-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .quota {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .q-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+
+  .q-high { background: var(--md-sys-color-tertiary, #146c2e); }
+  .q-mid  { background: #d97706; }
+  .q-low  { background: var(--md-sys-color-error, #b3261e); }
+  .q-unk  { background: var(--md-sys-color-outline, #747775); }
+
+  .card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .lvl-btn {
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    font-family: var(--app-font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+
+  .lvl-btn:hover {
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    border-color: var(--md-sys-color-outline, #747775);
+  }
+
+  .lvl-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 1px;
+  }
+
+  .lvl-btn.active {
+    background: var(--md-sys-color-primary, #0b57d0);
+    color: var(--md-sys-color-on-primary, #ffffff);
+    border-color: var(--md-sys-color-primary, #0b57d0);
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    border-radius: 8px;
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  .stepper[hidden] {
+    display: none;
+  }
+
+  .step-btn {
+    border: 0;
+    background: transparent;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    font-family: var(--app-font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-btn:hover:not(:disabled) {
+    background: var(--md-sys-color-surface-container-high, #e6ecf6);
+  }
+
+  .step-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: -2px;
+  }
+
+  .step-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .step-val {
+    min-width: 18px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  /* Reviewer (@escalator) & Taboo row (M3 tonal container) */
+  .escalator-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    white-space: nowrap;
+  }
+
+  .escalator-row select,
+  .escalator-row input[type="text"] {
+    font-family: var(--app-font-sans);
+    font-size: 12.5px;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    background: var(--md-sys-color-surface-container-lowest, #ffffff);
+    border: 1px solid var(--md-sys-color-outline, #747775);
+    border-radius: 8px;
+    padding: 6px 10px;
+    height: 34px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .escalator-row select {
+    flex: 1 1 200px;
+  }
+
+  .escalator-row input[type="text"] {
+    flex: 1 1 220px;
+  }
+
+  .escalator-row select:focus-visible,
+  .escalator-row input[type="text"]:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 1px;
+    border-color: var(--md-sys-color-primary, #0b57d0);
+  }
+
+  /* Selected seat pills */
+  .roster-pills-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .roster-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--md-sys-color-surface-container, #edf2fa);
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+    max-width: 100%;
+  }
+
+  .roster-pill-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .roster-pill button {
+    border: 0;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 14px;
+    line-height: 1;
+    border-radius: 4px;
+    flex: 0 0 auto;
+  }
+
+  .roster-pill button:hover {
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  .roster-pill button:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 1px;
+  }
+
+  /* Actionable validation alert (e.g. Max mode with < 2 seats) */
+  .validation-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--md-sys-color-error-container, #f9dedc);
+    color: var(--md-sys-color-on-error-container, #410e0b);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-error, #b3261e) 32%, transparent);
+    font-size: 12.5px;
+  }
+
+  .validation-copy {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .validation-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  .validation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .val-btn {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-on-error-container, #410e0b) 35%, transparent);
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest, #ffffff) 75%, transparent);
+    color: var(--md-sys-color-on-error-container, #410e0b);
+    font-family: var(--app-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  :root[data-theme='dark'] .val-btn {
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-low, #131820) 65%, transparent);
+  }
+
+  .val-btn:hover {
+    border-color: currentColor;
+  }
+
+  .val-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
+    outline-offset: 2px;
+  }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    min-width: 0;
+  }
+
+  .status-text {
+    font-size: 12px;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .status-text.warn {
+    color: #8a4b00;
+  }
+
+  :root[data-theme='dark'] .status-text.warn {
+    color: #fcd34d;
+  }
+
+  .status-text.ok {
+    color: var(--md-sys-color-tertiary, #146c2e);
+    font-weight: 500;
+  }
+
+  .status-text.err {
+    color: var(--md-sys-color-error, #b3261e);
+    font-weight: 500;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  /* Launch button & Reset button height alignment */
+  #btn-launch.glg-btn {
+    height: var(--glg-row-md, 40px);
+    padding: 0 20px;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #btn-reset-mode.glg-btn {
+    height: var(--glg-row-sm, 32px);
+    padding: 0 13px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* Fallback copy box & launched banner */
+  .fallback-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+  }
+
+  .fallback-box pre {
+    margin: 0;
+    font-family: var(--app-font-mono);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  .state-view {
+    padding: 20px;
+    text-align: center;
+    color: var(--md-sys-color-on-surface-variant, #444746);
+    font-size: 13px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface-container-low, #f3f6fc);
+    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+  }
+
+  .launched-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--md-sys-color-tertiary-container, #c4eed0);
+    color: var(--md-sys-color-on-tertiary-container, #072711);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-tertiary, #146c2e) 32%, transparent);
+    text-align: left;
+  }
+
+  .launched-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-tertiary-container, #072711);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .launched-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--md-sys-color-on-tertiary-container, #072711);
+    opacity: 0.9;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Responsive stacking for narrow viewports */
+  @media (max-width: 660px) {
+    .mode-strategy-band {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .strategy-panel {
+      padding-left: 0;
+      padding-top: 10px;
+      border-left: 0;
+      border-top: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    }
+  }
+
+  @media (max-width: 500px) {
+    .app {
+      padding: 12px;
+    }
+
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mode-tabs .glg-tab {
+      padding: 0 11px;
+    }
+
+    .footer {
+      align-items: stretch;
+    }
+
+    .actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .lvl-btn, .tool-btn, .fam-filter-btn, .check {
+      transition: none !important;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .mode-tabs.glg-tabs {
+      background: var(--md-sys-color-surface-container-high, #e6ecf6);
+      border-color: var(--md-sys-color-outline, #747775);
+    }
+  }
+</style>
+</head>
+<body>
+<div id="root" class="app">
+  <div id="view-loading" class="state-view">Loading available models…</div>
+  <div id="view-empty" class="state-view" hidden>No available models with remaining quota were returned.</div>
+  <div id="view-launched" class="state-view launched-banner" hidden>
+    <div class="title-wrap">
+      <div id="launched-title" class="launched-title"></div>
+      <div id="launched-sub" class="launched-sub"></div>
+    </div>
+    <button id="btn-edit-roster" class="tool-btn" type="button">Edit roster</button>
+  </div>
+
+  <main id="view-selector" class="selector-shell" hidden>
+    <header class="header">
+      <div class="title-wrap">
+        <h1 class="title">Entropy Swarm — Select models</h1>
+        <p id="topic-line" class="topic"></p>
+      </div>
+      <div class="header-badges">
+        <span id="roster-badge" class="summary-pill tabular"></span>
+      </div>
+    </header>
+
+    <section class="mode-strategy-band" aria-label="Brainstorm mode and live strategy">
+      <div class="mode-control-col">
+        <span id="mode-label" class="section-eyebrow">Brainstorm mode</span>
+        <div
+          id="mode-tabs"
+          class="glg-tabs mode-tabs"
+          role="tablist"
+          aria-labelledby="mode-label"
+          data-glg-backdrop
+        >
+          <button class="glg-tab" type="button" role="tab" id="tab-balanced" data-value="balanced" aria-selected="false">
+            <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M11.5 2.5L4.75 11h4.5L8.5 17.5 15.25 9h-4.5l.75-6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span>Quick</span>
+          </button>
+          <button class="glg-tab" type="button" role="tab" id="tab-high" data-value="high" aria-selected="true">
+            <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 2.5l1.9 4.7 4.6 1.8-4.6 1.8L10 15.5l-1.9-4.7L3.5 9l4.6-1.8L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span>High</span>
+          </button>
+          <button class="glg-tab" type="button" role="tab" id="tab-max" data-value="max" aria-selected="false">
+            <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 3L3 6.75 10 10.5l7-3.75L10 3Zm-7 7.25L10 14l7-3.75M3 13.5L10 17.25 17 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Max</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="strategy-panel" class="strategy-panel" role="region" aria-label="Active mode strategy">
+        <div class="strategy-top">
+          <p id="strategy-headline" class="strategy-headline tabular"></p>
+          <div class="strategy-tags">
+            <span id="custom-roster-badge" class="custom-pill" hidden>Custom roster</span>
+            <span id="strategy-cost-badge" class="cost-badge" data-cost="medium">
+              <span class="cost-dot" aria-hidden="true"></span>
+              <span id="strategy-cost-text">Medium time &amp; token cost</span>
+            </span>
+          </div>
+        </div>
+        <div id="strategy-metrics" class="strategy-metrics tabular"></div>
+        <p id="strategy-desc" class="strategy-desc tabular"></p>
+      </div>
+    </section>
+
+    <div class="toolbar" role="toolbar" aria-label="Roster and thinking controls">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Roster:</span>
+        <button id="btn-reset-mode" class="glg-btn glg-btn-tonal glg-btn-sm" type="button">Reset to High default</button>
+        <button id="btn-last-used" class="tool-btn" type="button" hidden>Last used</button>
+        <button id="btn-clear" class="tool-btn" type="button">Clear</button>
+      </div>
+      <div id="set-all-group" class="toolbar-group" hidden>
+        <span class="toolbar-label">Set all thinking:</span>
+        <div id="set-all-buttons" class="toolbar-group"></div>
+      </div>
+    </div>
+
+    <div id="family-filter-row" class="family-filter-row" role="group" aria-label="Filter by model family" hidden></div>
+
+    <div id="catalog-container" class="catalog-container"></div>
+
+    <div class="escalator-row">
+      <label class="field-label" for="escalator-select">@escalator (Reviewer):</label>
+      <select id="escalator-select" aria-label="Escalator model"></select>
+      <input id="taboo-input" type="text" aria-label="Optional taboo clichés" placeholder="Optional taboo clichés (comma-separated)…">
+    </div>
+
+    <div id="roster-pills-row" class="roster-pills-row" hidden></div>
+
+    <div id="validation-banner" class="validation-banner" role="alert" hidden>
+      <div class="validation-copy">
+        <svg class="validation-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 2.75L18 16.5H2L10 2.75Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M10 8v3.75M10 14.25h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span id="validation-text"></span>
+      </div>
+      <div class="validation-actions">
+        <button id="btn-val-reset-max" class="val-btn" type="button">Reset to Max default</button>
+        <button id="btn-val-switch-high" class="val-btn" type="button">Switch to High</button>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span id="footer-status" class="status-text"></span>
+      <div class="actions">
+        <button id="btn-launch" class="glg-btn glg-btn-filled" type="button">Launch swarm (0 + 1)</button>
+      </div>
+    </footer>
+
+    <div id="fallback-box" class="fallback-box" hidden>
+      <pre id="fallback-pre"></pre>
+      <div class="actions">
+        <button id="btn-copy-fallback" class="tool-btn" type="button">Copy launch message</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="live-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+<!-- __GLG_INLINE_JS__ -->
+<script>
+(() => {
+  "use strict";
+
+  const GLG = window.GoogleLiquidGlass || null;
+
+  const LEVEL_FALLBACK = {
+    low: ["low", "medium", "default", "high", "xhigh", "max"],
+    medium: ["medium", "high", "default", "low", "xhigh", "max"],
+    high: ["high", "medium", "xhigh", "max", "default", "low"],
+    xhigh: ["xhigh", "max", "high", "medium", "default", "low"],
+    max: ["max", "xhigh", "high", "medium", "default", "low"],
+    default: ["default", "high", "medium", "low", "xhigh", "max"],
+  };
+
+  const MODE_META = {
+    balanced: {
+      level: "balanced",
+      label: "Quick",
+      defaultSeats: 3,
+      ideasPerIdeator: 2,
+      minSeats: 1,
+      roundsShort: "1 round",
+      costKey: "low",
+      costLabel: "Low time & token cost",
+      description:
+        "Fast exploration, lightweight prompts, no extra creative round.",
+    },
+    high: {
+      level: "high",
+      label: "High",
+      defaultSeats: 3,
+      ideasPerIdeator: 3,
+      minSeats: 1,
+      roundsShort: "1–2 rounds",
+      costKey: "medium",
+      costLabel: "Medium time & token cost",
+      description:
+        "Radical constraints & creative provocations; reviewer may request 1 targeted extra round.",
+    },
+    max: {
+      level: "max",
+      label: "Max",
+      defaultSeats: 5,
+      ideasPerIdeator: 3,
+      minSeats: 2,
+      roundsShort: "3 creative stages",
+      costKey: "high",
+      costLabel: "High time & token cost",
+      description:
+        "Dual-domain inspiration & horizon shifts, mandatory idea crossover & ambition amplification.",
+    },
+  };
+
+  const VALID_MODES = ["balanced", "high", "max"];
+
+  // ── Google Liquid Glass lifecycle (single engine, zero duplicate WebGL2 contexts) ──
+  let cleanupGlgEngine = null;
+  let modeTabsInstance = null;
+  let launchBtnInstance = null;
+  let resetBtnInstance = null;
+  let glgControlsMounted = false;
+
+  function initGlgEngineOnce() {
+    if (cleanupGlgEngine || !GLG || typeof GLG.initGoogleLiquidGlass !== "function") return;
+    try {
+      const seed = (GLG.GOOGLE_SEED_PRESETS && GLG.GOOGLE_SEED_PRESETS.googleBlue) || "#0B57D0";
+      cleanupGlgEngine = GLG.initGoogleLiquidGlass(document, {
+        tier: "auto",
+        preset: "fluid",
+        seed,
+        registerSurfaces: false,
+        fluidControls: false,
+      });
+    } catch (_) {
+      cleanupGlgEngine = null;
+    }
+  }
+
+  function mountGlgControlsOnce() {
+    if (glgControlsMounted) return;
+    glgControlsMounted = true;
+    if (!GLG) return;
+
+    const modeTabsEl = document.getElementById("mode-tabs");
+    const launchBtnEl = document.getElementById("btn-launch");
+    const resetBtnEl = document.getElementById("btn-reset-mode");
+
+    try {
+      if (modeTabsEl && GLG.GlassTabs && typeof GLG.GlassTabs.mount === "function") {
+        modeTabsInstance = GLG.GlassTabs.mount(modeTabsEl, {
+          activation: "automatic",
+          value: state.entropyLevel,
+        });
+      }
+    } catch (_) {
+      modeTabsInstance = null;
+    }
+
+    try {
+      if (launchBtnEl && GLG.GlassButton && typeof GLG.GlassButton.mount === "function") {
+        launchBtnInstance = GLG.GlassButton.mount(launchBtnEl, {
+          variant: "filled",
+          size: "md",
+          fluid: true,
+        });
+      }
+    } catch (_) {
+      launchBtnInstance = null;
+    }
+
+    try {
+      if (resetBtnEl && GLG.GlassButton && typeof GLG.GlassButton.mount === "function") {
+        resetBtnInstance = GLG.GlassButton.mount(resetBtnEl, {
+          variant: "tonal",
+          size: "sm",
+          fluid: true,
+        });
+      }
+    } catch (_) {
+      resetBtnInstance = null;
+    }
+
+    if (typeof GLG.invalidateBackdrop === "function") {
+      GLG.invalidateBackdrop(false);
+    }
+  }
+
+  function notifyOpticsLayoutChanged(invalidate = false) {
+    if (!GLG) return;
+    if (invalidate && typeof GLG.invalidateBackdrop === "function") {
+      GLG.invalidateBackdrop(false);
+    }
+    if (typeof GLG.getOpticalEngine === "function") {
+      try {
+        GLG.getOpticalEngine().requestRender();
+      } catch (_) {}
+    }
+  }
+
+  function destroyGlgAll() {
+    if (modeTabsInstance && typeof modeTabsInstance.destroy === "function") {
+      try { modeTabsInstance.destroy(); } catch (_) {}
+      modeTabsInstance = null;
+    }
+    if (launchBtnInstance && typeof launchBtnInstance.destroy === "function") {
+      try { launchBtnInstance.destroy(); } catch (_) {}
+      launchBtnInstance = null;
+    }
+    if (resetBtnInstance && typeof resetBtnInstance.destroy === "function") {
+      try { resetBtnInstance.destroy(); } catch (_) {}
+      resetBtnInstance = null;
+    }
+    glgControlsMounted = false;
+    if (cleanupGlgEngine) {
+      try { cleanupGlgEngine(); } catch (_) {}
+      cleanupGlgEngine = null;
+    }
+  }
+
+  window.addEventListener("pagehide", destroyGlgAll);
+
+  // ── MCP Apps JSON-RPC 2.0 bridge (SEP-1865 / 2026-01-26) ──
+  let nextRpcId = 1;
+  const pendingRpc = new Map();
+  let hostCapabilities = {};
+
+  function postRpc(msg) {
+    window.parent.postMessage(msg, "*");
+  }
+
+  function rpcRequest(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = nextRpcId++;
+      pendingRpc.set(id, { resolve, reject });
+      postRpc({ jsonrpc: "2.0", id, method, params: params || {} });
+    });
+  }
+
+  function rpcNotify(method, params) {
+    postRpc({ jsonrpc: "2.0", method, params: params || {} });
+  }
+
+  function applyHostContext(raw) {
+    if (!raw || typeof raw !== "object") return;
+    const ctx = raw.hostContext && typeof raw.hostContext === "object" ? raw.hostContext : raw;
+    let themeChanged = false;
+
+    if (ctx.theme === "dark" || ctx.theme === "light") {
+      const prev = document.documentElement.getAttribute("data-theme");
+      if (prev !== ctx.theme) {
+        document.documentElement.setAttribute("data-theme", ctx.theme);
+        themeChanged = true;
+      }
+    }
+
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object") {
+      const rootStyle = document.documentElement.style;
+      for (const [k, v] of Object.entries(vars)) {
+        if (typeof v === "string" && k.startsWith("--")) {
+          rootStyle.setProperty(k, v);
+        }
+      }
+      themeChanged = true;
+    }
+
+    if (themeChanged && GLG && typeof GLG.invalidateBackdrop === "function") {
+      GLG.invalidateBackdrop(true);
+    }
+  }
+
+  let resizeRaf = 0;
+  let lastReportedHeight = 0;
+  function reportSize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      const root = document.getElementById("root");
+      if (!root) return;
+      const h = Math.ceil(root.getBoundingClientRect().height);
+      if (h > 0 && Math.abs(h - lastReportedHeight) >= 1) {
+        lastReportedHeight = h;
+        rpcNotify("ui/notifications/size-changed", { height: h });
+      }
+    });
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(reportSize);
+    ro.observe(document.getElementById("root"));
+  }
+
+  // ── Application state ──
+  const state = {
+    data: null,
+    // Ordered list of { baseId, level, id } representing ideator seats.
+    ideators: [],
+    // Preferred thinking level per baseId (independent of mode & seats).
+    cardLevel: new Map(),
+    escalatorId: "",
+    entropyLevel: "high",
+    customRoster: false,
+    familyFilter: "All",
+    tabooText: "",
+    sending: false,
+    launched: false,
+    launchedCommand: "",
+    fallbackCommand: "",
+    errorText: "",
+    copied: false,
+  };
+
+  // Cached card DOM refs keyed by baseId so cards update in-place without losing focus.
+  const cardRefs = new Map();
+  let lastRenderedFilterKey = "";
+  let lastAnnouncedMessage = "";
+
+  // ── Catalog & selection helpers ──
+  function findVariantById(id) {
+    if (!state.data || !id) return null;
+    for (const m of state.data.catalog) {
+      for (const v of m.levels) {
+        if (v.id === id) return { model: m, variant: v };
+      }
+    }
+    return null;
+  }
+
+  function findModelByBase(baseId) {
+    if (!state.data) return null;
+    return state.data.catalog.find((m) => m.baseId === baseId) || null;
+  }
+
+  function closestLevel(model, target) {
+    const map = new Map(model.levels.map((v) => [v.level, v]));
+    for (const cand of (LEVEL_FALLBACK[target] || LEVEL_FALLBACK.high)) {
+      if (map.has(cand)) return map.get(cand);
+    }
+    return model.levels[0];
+  }
+
+  function getActiveVariant(model) {
+    const lvl = state.cardLevel.get(model.baseId);
+    return model.levels.find((v) => v.level === lvl) || model.levels[0];
+  }
+
+  function countForBase(baseId) {
+    let n = 0;
+    for (const s of state.ideators) {
+      if (s.baseId === baseId) n++;
+    }
+    return n;
+  }
+
+  function getModeSelection(level) {
+    const data = state.data;
+    if (!data) return { ideators: [], escalator: "" };
+    if (data.modeSelections && data.modeSelections[level]) {
+      return data.modeSelections[level];
+    }
+    return data.defaultSelection || { ideators: [], escalator: "" };
+  }
+
+  function applyInitialSelection(sel, targetEffort) {
+    state.ideators = [];
+    for (const m of state.data.catalog) {
+      const picked = closestLevel(m, targetEffort || state.data.effort || "high");
+      state.cardLevel.set(m.baseId, picked.level);
+    }
+    for (const id of (sel.ideators || [])) {
+      const found = findVariantById(id);
+      if (found) {
+        state.ideators.push({
+          baseId: found.model.baseId,
+          level: found.variant.level,
+          id: found.variant.id,
+        });
+        state.cardLevel.set(found.model.baseId, found.variant.level);
+      }
+    }
+    if (sel.escalator && findVariantById(sel.escalator)) {
+      state.escalatorId = sel.escalator;
+    } else if (state.data.defaultSelection && findVariantById(state.data.defaultSelection.escalator)) {
+      state.escalatorId = state.data.defaultSelection.escalator;
+    } else if (state.ideators.length > 0) {
+      state.escalatorId = state.ideators[0].id;
+    } else if (state.data.catalog.length > 0) {
+      state.escalatorId = getActiveVariant(state.data.catalog[0]).id;
+    } else {
+      state.escalatorId = "";
+    }
+    state.errorText = "";
+    state.fallbackCommand = "";
+  }
+
+  /**
+   * Apply a mode's default seats (from modeSelections[level]) WITHOUT altering
+   * any model's current thinking level (`cardLevel`) or the current `@escalator`.
+   */
+  function applyModeDefaultSeatsPreservingThinking(level) {
+    const modeSel = getModeSelection(level);
+    const nextIdeators = [];
+    for (const id of (modeSel.ideators || [])) {
+      const found = findVariantById(id);
+      if (found) {
+        const activeVar = getActiveVariant(found.model);
+        nextIdeators.push({
+          baseId: found.model.baseId,
+          level: activeVar.level,
+          id: activeVar.id,
+        });
+      }
+    }
+    state.ideators = nextIdeators;
+
+    if (!state.escalatorId || !findVariantById(state.escalatorId)) {
+      if (modeSel.escalator && findVariantById(modeSel.escalator)) {
+        const escFound = findVariantById(modeSel.escalator);
+        state.escalatorId = escFound ? getActiveVariant(escFound.model).id : modeSel.escalator;
+      } else if (state.ideators.length > 0) {
+        state.escalatorId = state.ideators[0].id;
+      }
+    }
+    state.errorText = "";
+    state.fallbackCommand = "";
+  }
+
+  function applyLastUsedSelection() {
+    const sel = state.data && state.data.lastSelection;
+    if (!sel || !Array.isArray(sel.ideators) || sel.ideators.length === 0) return;
+
+    const nextIdeators = [];
+    for (const id of sel.ideators) {
+      const found = findVariantById(id);
+      if (found) {
+        nextIdeators.push({
+          baseId: found.model.baseId,
+          level: found.variant.level,
+          id: found.variant.id,
+        });
+        state.cardLevel.set(found.model.baseId, found.variant.level);
+      }
+    }
+    state.ideators = nextIdeators;
+
+    if (sel.escalator && findVariantById(sel.escalator)) {
+      state.escalatorId = sel.escalator;
+    }
+    if (sel.level && VALID_MODES.includes(sel.level)) {
+      state.entropyLevel = sel.level;
+      syncModeTabs(false);
+    }
+    state.customRoster = true;
+    state.errorText = "";
+    state.fallbackCommand = "";
+    updateUI(true);
+    announceStrategy("Restored last used selection.");
+  }
+
+  function announcePolite(text) {
+    const el = document.getElementById("live-announcer");
+    if (!el || !text) return;
+    // Ensure screen readers re-announce even if identical string triggered again.
+    if (text === lastAnnouncedMessage) {
+      el.textContent = "";
+      requestAnimationFrame(() => {
+        el.textContent = text;
+      });
+    } else {
+      lastAnnouncedMessage = text;
+      el.textContent = text;
+    }
+  }
+
+  function announceStrategy(prefix) {
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const n = state.ideators.length;
+    const totalIdeas = n * cfg.ideasPerIdeator;
+    const parts = [];
+    if (prefix) parts.push(prefix);
+    parts.push(
+      `${cfg.label} mode: ${n} ideator${n === 1 ? "" : "s"}, ${totalIdeas} initial idea${totalIdeas === 1 ? "" : "s"}, ${cfg.roundsShort}, ${cfg.costLabel.toLowerCase()}.`
+    );
+    if (state.entropyLevel === "max" && n === 1) {
+      parts.push("Max mode requires at least 2 ideators for peer idea crossover.");
+    }
+    announcePolite(parts.join(" "));
+  }
+
+  function syncModeTabs(immediate) {
+    const tabsEl = document.getElementById("mode-tabs");
+    if (!tabsEl) return;
+    if (modeTabsInstance && typeof modeTabsInstance.select === "function") {
+      modeTabsInstance.select(state.entropyLevel, { immediate: Boolean(immediate), silent: true });
+    } else {
+      const tabs = tabsEl.querySelectorAll('[role="tab"]');
+      tabs.forEach((t) => {
+        const active = t.dataset.value === state.entropyLevel;
+        t.setAttribute("aria-selected", String(active));
+        t.tabIndex = active ? 0 : -1;
+      });
+    }
+  }
+
+  function setMode(nextLevel, { fromTabsEvent = false } = {}) {
+    if (!VALID_MODES.includes(nextLevel) || nextLevel === state.entropyLevel) return;
+    state.entropyLevel = nextLevel;
+    state.errorText = "";
+    state.fallbackCommand = "";
+
+    if (!state.customRoster) {
+      applyModeDefaultSeatsPreservingThinking(nextLevel);
+    }
+
+    if (!fromTabsEvent) {
+      syncModeTabs(false);
+    }
+    updateUI(false);
+    announceStrategy(`Switched to ${MODE_META[nextLevel].label}.`);
+  }
+
+  function resetToModeDefault() {
+    if (!state.data) return;
+    applyModeDefaultSeatsPreservingThinking(state.entropyLevel);
+    state.customRoster = false;
+    updateUI(false);
+    announceStrategy(`Reset to ${MODE_META[state.entropyLevel].label} default seats.`);
+  }
+
+  function toggleModel(baseId) {
+    const model = findModelByBase(baseId);
+    if (!model) return;
+    const count = countForBase(baseId);
+    if (count > 0) {
+      state.ideators = state.ideators.filter((s) => s.baseId !== baseId);
+    } else if (state.ideators.length < 12) {
+      const v = getActiveVariant(model);
+      state.ideators.push({ baseId, level: v.level, id: v.id });
+      if (!state.escalatorId) state.escalatorId = v.id;
+    }
+    state.customRoster = true;
+    state.errorText = "";
+    state.fallbackCommand = "";
+    updateUI(false);
+    announceStrategy();
+  }
+
+  function adjustCount(baseId, delta) {
+    const model = findModelByBase(baseId);
+    if (!model) return;
+    if (delta > 0 && state.ideators.length < 12) {
+      const v = getActiveVariant(model);
+      state.ideators.push({ baseId, level: v.level, id: v.id });
+    } else if (delta < 0) {
+      for (let i = state.ideators.length - 1; i >= 0; i--) {
+        if (state.ideators[i].baseId === baseId) {
+          state.ideators.splice(i, 1);
+          break;
+        }
+      }
+    }
+    state.customRoster = true;
+    state.errorText = "";
+    state.fallbackCommand = "";
+    updateUI(false);
+    announceStrategy();
+  }
+
+  function selectCardLevel(baseId, level) {
+    const model = findModelByBase(baseId);
+    if (!model) return;
+    const variant = model.levels.find((v) => v.level === level);
+    if (!variant) return;
+    state.cardLevel.set(baseId, variant.level);
+    let updated = false;
+    for (const s of state.ideators) {
+      if (s.baseId === baseId) {
+        s.level = variant.level;
+        s.id = variant.id;
+        updated = true;
+      }
+    }
+    if (!updated && state.ideators.length < 12) {
+      state.ideators.push({ baseId, level: variant.level, id: variant.id });
+      if (!state.escalatorId) state.escalatorId = variant.id;
+      state.customRoster = true;
+    }
+    state.errorText = "";
+    updateUI(false);
+  }
+
+  function setAllThinking(target) {
+    if (!state.data) return;
+    for (const m of state.data.catalog) {
+      const v = closestLevel(m, target);
+      state.cardLevel.set(m.baseId, v.level);
+    }
+    for (const s of state.ideators) {
+      const m = findModelByBase(s.baseId);
+      if (m) {
+        const v = closestLevel(m, target);
+        s.level = v.level;
+        s.id = v.id;
+      }
+    }
+    const esc = findVariantById(state.escalatorId);
+    if (esc) {
+      state.escalatorId = closestLevel(esc.model, target).id;
+    }
+    updateUI(false);
+    announcePolite(`Set all models to ${target} thinking.`);
+  }
+
+  function removeSeatAt(idx) {
+    if (idx < 0 || idx >= state.ideators.length) return;
+    state.ideators.splice(idx, 1);
+    state.customRoster = true;
+    state.errorText = "";
+    state.fallbackCommand = "";
+    updateUI(false);
+    announceStrategy("Removed seat.");
+
+    // Restore keyboard focus sensibly to adjacent remove button if focused element disappeared.
+    const row = document.getElementById("roster-pills-row");
+    if (row && !row.hidden) {
+      const btns = row.querySelectorAll("button");
+      if (btns.length > 0) {
+        btns[Math.min(idx, btns.length - 1)].focus();
+      }
+    }
+  }
+
+  function canLaunch() {
+    if (!state.data || !state.data.catalog || state.data.catalog.length === 0) return false;
+    if (state.sending) return false;
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    return state.ideators.length >= cfg.minSeats;
+  }
+
+  function buildLaunchMessage() {
+    const ids = state.ideators.map((s) => `\`${s.id}\``).join(", ");
+    const lines = [
+      "Launch /entropy-swarm with my selected models:",
+      `- Topic: ${state.data.topic}`,
+      `- Level: ${state.entropyLevel}`,
+      `- Ideators (${state.ideators.length}): ${ids}`,
+      `- Escalator: \`${state.escalatorId}\``,
+    ];
+    const taboo = state.tabooText.trim();
+    if (taboo) lines.push(`- Taboo: ${taboo}`);
+    if (state.data.seed) lines.push(`- Seed: ${state.data.seed}`);
+    return lines.join("\n");
+  }
+
+  async function handleLaunch() {
+    if (!canLaunch()) return;
+    state.sending = true;
+    state.errorText = "";
+    state.fallbackCommand = "";
+    updateUI(false);
+
+    const msgText = buildLaunchMessage();
+
+    if (hostCapabilities && hostCapabilities.serverTools) {
+      try {
+        await rpcRequest("tools/call", {
+          name: "save_selection",
+          arguments: {
+            ideators: state.ideators.map((s) => s.id),
+            escalator: state.escalatorId,
+            level: state.entropyLevel,
+          },
+        });
+      } catch (_) {
+        // Non-fatal; launch proceeds even if saving preference fails.
+      }
+    }
+
+    if (hostCapabilities && hostCapabilities.message) {
+      try {
+        const res = await rpcRequest("ui/message", {
+          role: "user",
+          content: [{ type: "text", text: msgText }],
+        });
+        if (!res || !res.isError) {
+          state.sending = false;
+          state.launched = true;
+          state.launchedCommand = msgText;
+          updateUI(false);
+          return;
+        }
+      } catch (_) {
+        // Fall through to copyable command box.
+      }
+    }
+
+    state.sending = false;
+    state.fallbackCommand = msgText;
+    state.errorText = "Direct chat send isn't available in this view — copy and paste the message below.";
+    updateUI(false);
+  }
+
+  // ── DOM construction & in-place updates ──
+  function quotaDotClass(pct) {
+    if (pct === null || pct === undefined) return "q-unk";
+    if (pct >= 50) return "q-high";
+    if (pct >= 20) return "q-mid";
+    return "q-low";
+  }
+
+  function makeCheckSvg() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 12 12");
+    svg.setAttribute("width", "11");
+    svg.setAttribute("height", "11");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", "M2.2 6.2L4.9 8.8L9.8 3.2");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.9");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function rebuildStaticCatalogWidgets() {
+    const data = state.data;
+    if (!data) return;
+
+    // Set-all thinking buttons
+    const setAllGroup = document.getElementById("set-all-group");
+    const setAllButtons = document.getElementById("set-all-buttons");
+    setAllButtons.innerHTML = "";
+    if (data.availableLevels && data.availableLevels.length > 0) {
+      setAllGroup.hidden = false;
+      for (const lvl of data.availableLevels) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tool-btn";
+        btn.textContent = lvl.label;
+        btn.title = `Set every model to ${lvl.label} thinking (or closest available)`;
+        btn.addEventListener("click", () => setAllThinking(lvl.level));
+        setAllButtons.appendChild(btn);
+      }
+    } else {
+      setAllGroup.hidden = true;
+    }
+
+    // Escalator <select>
+    const escSelect = document.getElementById("escalator-select");
+    escSelect.innerHTML = "";
+    for (const fam of (data.families || [])) {
+      const fModels = data.catalog.filter((m) => m.family === fam);
+      if (fModels.length === 0) continue;
+      const group = document.createElement("optgroup");
+      group.label = fam;
+      for (const m of fModels) {
+        for (const v of m.levels) {
+          const opt = document.createElement("option");
+          opt.value = v.id;
+          opt.textContent = v.quotaRemaining ? `${v.displayName} (${v.quotaRemaining})` : v.displayName;
+          group.appendChild(opt);
+        }
+      }
+      escSelect.appendChild(group);
+    }
+
+    // Taboo input
+    const tabooInput = document.getElementById("taboo-input");
+    tabooInput.value = state.tabooText;
+
+    // Last used button visibility
+    const lastUsedBtn = document.getElementById("btn-last-used");
+    const hasLast = Boolean(data.lastSelection && data.lastSelection.ideators && data.lastSelection.ideators.length > 0);
+    lastUsedBtn.hidden = !hasLast;
+    lastUsedBtn.title = "Restore your previous selection (filtered to currently available models)";
+
+    // Force fresh catalog grid build
+    lastRenderedFilterKey = "";
+  }
+
+  function buildCatalogGridIfNeeded() {
+    const data = state.data;
+    if (!data) return;
+    const filterKey = `${state.familyFilter}|${data.catalog.map((m) => m.baseId).join(",")}`;
+    if (filterKey === lastRenderedFilterKey) return;
+    lastRenderedFilterKey = filterKey;
+
+    const container = document.getElementById("catalog-container");
+    container.innerHTML = "";
+    cardRefs.clear();
+
+    const familiesToShow = state.familyFilter === "All" ? (data.families || []) : [state.familyFilter];
+    for (const fam of familiesToShow) {
+      const models = data.catalog.filter((m) => m.family === fam);
+      if (models.length === 0) continue;
+
+      const section = document.createElement("section");
+      section.className = "family-section";
+      section.setAttribute("aria-label", `${fam} models`);
+
+      const heading = document.createElement("div");
+      heading.className = "family-heading";
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "family-title";
+      const dot = document.createElement("span");
+      dot.className = `fam-dot fam-${fam}`;
+      dot.setAttribute("aria-hidden", "true");
+      titleSpan.appendChild(dot);
+      titleSpan.appendChild(document.createTextNode(fam));
+      heading.appendChild(titleSpan);
+      section.appendChild(heading);
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+
+      for (const model of models) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.setAttribute("role", "checkbox");
+        card.setAttribute("aria-checked", "false");
+        card.setAttribute("tabindex", "0");
+        card.dataset.baseId = model.baseId;
+
+        card.addEventListener("click", () => toggleModel(model.baseId));
+        card.addEventListener("keydown", (e) => {
+          if (e.target !== card) return;
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            toggleModel(model.baseId);
+          }
+        });
+
+        // Card top
+        const cardTop = document.createElement("div");
+        cardTop.className = "card-top";
+
+        const cardLeft = document.createElement("div");
+        cardLeft.className = "card-left";
+
+        const check = document.createElement("span");
+        check.className = "check";
+        check.setAttribute("aria-hidden", "true");
+        check.appendChild(makeCheckSvg());
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "model-name";
+        nameEl.textContent = model.label;
+
+        cardLeft.appendChild(check);
+        cardLeft.appendChild(nameEl);
+        cardTop.appendChild(cardLeft);
+
+        const quotaEl = document.createElement("span");
+        quotaEl.className = "quota";
+        const qDot = document.createElement("span");
+        qDot.className = "q-dot q-unk";
+        qDot.setAttribute("aria-hidden", "true");
+        const qLabel = document.createElement("span");
+        quotaEl.appendChild(qDot);
+        quotaEl.appendChild(qLabel);
+        cardTop.appendChild(quotaEl);
+
+        // Card bottom
+        const cardBottom = document.createElement("div");
+        cardBottom.className = "card-bottom";
+
+        const levelsWrap = document.createElement("div");
+        levelsWrap.className = "levels";
+        const levelBtnMap = new Map();
+
+        for (const v of model.levels) {
+          const lBtn = document.createElement("button");
+          lBtn.type = "button";
+          lBtn.className = "lvl-btn";
+          lBtn.textContent = v.label;
+          lBtn.title = v.displayName;
+          lBtn.setAttribute("aria-pressed", "false");
+          lBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectCardLevel(model.baseId, v.level);
+          });
+          levelsWrap.appendChild(lBtn);
+          levelBtnMap.set(v.level, lBtn);
+        }
+
+        const stepper = document.createElement("div");
+        stepper.className = "stepper";
+        stepper.hidden = true;
+        stepper.addEventListener("click", (e) => e.stopPropagation());
+
+        const minusBtn = document.createElement("button");
+        minusBtn.type = "button";
+        minusBtn.className = "step-btn";
+        minusBtn.textContent = "−";
+        minusBtn.setAttribute("aria-label", `Remove one ${model.label} seat`);
+        minusBtn.title = "Remove seat";
+        minusBtn.addEventListener("click", () => adjustCount(model.baseId, -1));
+
+        const valSpan = document.createElement("span");
+        valSpan.className = "step-val";
+        valSpan.textContent = "0";
+
+        const plusBtn = document.createElement("button");
+        plusBtn.type = "button";
+        plusBtn.className = "step-btn";
+        plusBtn.textContent = "+";
+        plusBtn.setAttribute("aria-label", `Add another ${model.label} seat`);
+        plusBtn.title = "Add duplicate seat";
+        plusBtn.addEventListener("click", () => adjustCount(model.baseId, 1));
+
+        stepper.appendChild(minusBtn);
+        stepper.appendChild(valSpan);
+        stepper.appendChild(plusBtn);
+
+        cardBottom.appendChild(levelsWrap);
+        cardBottom.appendChild(stepper);
+
+        card.appendChild(cardTop);
+        card.appendChild(cardBottom);
+        grid.appendChild(card);
+
+        cardRefs.set(model.baseId, {
+          model,
+          card,
+          nameEl,
+          quotaEl,
+          qDot,
+          qLabel,
+          levelBtnMap,
+          stepper,
+          valSpan,
+          plusBtn,
+        });
+      }
+
+      section.appendChild(grid);
+      container.appendChild(section);
+    }
+  }
+
+  function updateCardsInPlace() {
+    const atMaxSeats = state.ideators.length >= 12;
+    for (const ref of cardRefs.values()) {
+      const { model, card, nameEl, quotaEl, qDot, qLabel, levelBtnMap, stepper, valSpan, plusBtn } = ref;
+      const count = countForBase(model.baseId);
+      const selected = count > 0;
+      const activeVar = getActiveVariant(model);
+
+      card.classList.toggle("selected", selected);
+      card.setAttribute("aria-checked", selected ? "true" : "false");
+      nameEl.title = activeVar.displayName;
+
+      const qText = activeVar.quotaRemaining || model.quotaRemaining;
+      const qPct = activeVar.quotaPct !== null && activeVar.quotaPct !== undefined ? activeVar.quotaPct : model.quotaPct;
+      const qReset = activeVar.quotaResets || model.quotaResets;
+
+      if (qText) {
+        quotaEl.hidden = false;
+        qDot.className = `q-dot ${quotaDotClass(qPct)}`;
+        qLabel.textContent = qText;
+        quotaEl.title = qReset
+          ? `Quota remaining: ${qText} (resets ${qReset})`
+          : `Quota remaining: ${qText}`;
+      } else {
+        quotaEl.hidden = true;
+      }
+
+      for (const [lvl, btn] of levelBtnMap.entries()) {
+        const isActive = lvl === activeVar.level;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      }
+
+      stepper.hidden = !selected;
+      valSpan.textContent = String(count);
+      plusBtn.disabled = atMaxSeats;
+    }
+  }
+
+  function updateFamilyFilterBar() {
+    const data = state.data;
+    const row = document.getElementById("family-filter-row");
+    if (!data || !data.families || data.families.length <= 1) {
+      row.hidden = true;
+      return;
+    }
+    row.hidden = false;
+
+    const famCounts = new Map();
+    for (const s of state.ideators) {
+      const f = findModelByBase(s.baseId)?.family;
+      if (f) famCounts.set(f, (famCounts.get(f) || 0) + 1);
+    }
+
+    const families = ["All", ...data.families];
+    const existing = Array.from(row.querySelectorAll("button.fam-filter-btn"));
+    const needsRebuild =
+      existing.length !== families.length ||
+      families.some((fam, i) => existing[i].dataset.family !== fam);
+
+    if (needsRebuild) {
+      row.innerHTML = "";
+      for (const fam of families) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fam-filter-btn";
+        btn.dataset.family = fam;
+        btn.addEventListener("click", () => {
+          state.familyFilter = fam;
+          updateUI(false);
+        });
+        row.appendChild(btn);
+      }
+    }
+
+    row.querySelectorAll("button.fam-filter-btn").forEach((btn) => {
+      const fam = btn.dataset.family;
+      const c = fam === "All" ? state.ideators.length : (famCounts.get(fam) || 0);
+      btn.textContent = c > 0 ? `${fam} (${c})` : fam;
+      btn.setAttribute("aria-pressed", state.familyFilter === fam ? "true" : "false");
+    });
+  }
+
+  function updateRosterPills() {
+    const row = document.getElementById("roster-pills-row");
+    row.innerHTML = "";
+    if (state.ideators.length === 0) {
+      row.hidden = true;
+      return;
+    }
+    row.hidden = false;
+
+    const lbl = document.createElement("span");
+    lbl.className = "toolbar-label";
+    lbl.textContent = "Seats:";
+    row.appendChild(lbl);
+
+    state.ideators.forEach((s, idx) => {
+      const info = findVariantById(s.id);
+      const disp = info ? info.variant.displayName : s.id;
+      const fam = info ? info.model.family : "Other";
+
+      const pill = document.createElement("span");
+      pill.className = "roster-pill";
+
+      const dot = document.createElement("span");
+      dot.className = `fam-dot fam-${fam}`;
+      dot.setAttribute("aria-hidden", "true");
+
+      const text = document.createElement("span");
+      text.className = "roster-pill-text";
+      text.textContent = `${idx + 1}. ${disp}`;
+
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.setAttribute("aria-label", `Remove seat ${idx + 1}: ${disp}`);
+      rmBtn.textContent = "×";
+      rmBtn.addEventListener("click", () => removeSeatAt(idx));
+
+      pill.appendChild(dot);
+      pill.appendChild(text);
+      pill.appendChild(rmBtn);
+      row.appendChild(pill);
+    });
+  }
+
+  function updateStrategyPanel() {
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const n = state.ideators.length;
+    const totalIdeas = n * cfg.ideasPerIdeator;
+
+    // Headline: "<Mode> · <N> ideators → <M> initial ideas"
+    const headlineEl = document.getElementById("strategy-headline");
+    headlineEl.textContent = "";
+    headlineEl.appendChild(document.createTextNode(`${cfg.label} · `));
+    const countSpan = document.createElement("span");
+    countSpan.className = "strategy-count-emphasis tabular";
+    countSpan.textContent = `${n} ideator${n === 1 ? "" : "s"} → ${totalIdeas} initial idea${totalIdeas === 1 ? "" : "s"}`;
+    headlineEl.appendChild(countSpan);
+
+    // Cost badge
+    const costBadge = document.getElementById("strategy-cost-badge");
+    costBadge.setAttribute("data-cost", cfg.costKey);
+    document.getElementById("strategy-cost-text").textContent = cfg.costLabel;
+
+    // Custom roster badge
+    document.getElementById("custom-roster-badge").hidden = !state.customRoster;
+
+    // Key metrics strip (tabular-nums)
+    const metricsEl = document.getElementById("strategy-metrics");
+    metricsEl.innerHTML = "";
+    const metricItems = [
+      `${cfg.ideasPerIdeator} ideas per ideator`,
+      cfg.roundsShort,
+      "Shortlists 3",
+    ];
+    metricItems.forEach((item, idx) => {
+      if (idx > 0) {
+        const sep = document.createElement("span");
+        sep.className = "metric-sep";
+        sep.setAttribute("aria-hidden", "true");
+        sep.textContent = "·";
+        metricsEl.appendChild(sep);
+      }
+      const span = document.createElement("span");
+      span.textContent = item;
+      metricsEl.appendChild(span);
+    });
+
+    // Plain-language explanation
+    document.getElementById("strategy-desc").textContent = cfg.description;
+  }
+
+  function updateUI(justHydrated) {
+    const viewLoading = document.getElementById("view-loading");
+    const viewEmpty = document.getElementById("view-empty");
+    const viewLaunched = document.getElementById("view-launched");
+    const viewSelector = document.getElementById("view-selector");
+
+    if (!state.data) {
+      viewLoading.hidden = false;
+      viewEmpty.hidden = true;
+      viewLaunched.hidden = true;
+      viewSelector.hidden = true;
+      reportSize();
+      return;
+    }
+
+    const { data } = state;
+    if (!data.catalog || data.catalog.length === 0) {
+      viewLoading.hidden = true;
+      viewEmpty.hidden = false;
+      viewLaunched.hidden = true;
+      viewSelector.hidden = true;
+      notifyOpticsLayoutChanged(false);
+      reportSize();
+      return;
+    }
+
+    const selectedFamilies = new Set(
+      state.ideators.map((s) => findModelByBase(s.baseId)?.family).filter(Boolean)
+    );
+    const escInfo = findVariantById(state.escalatorId);
+
+    if (state.launched) {
+      viewLoading.hidden = true;
+      viewEmpty.hidden = true;
+      viewSelector.hidden = true;
+      viewLaunched.hidden = false;
+
+      document.getElementById("launched-title").textContent =
+        `✓ Launching Entropy Swarm (${state.ideators.length} ideator${state.ideators.length === 1 ? "" : "s"} + @escalator)`;
+      const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+      document.getElementById("launched-sub").textContent =
+        `${data.topic} · ${cfg.label} (${state.entropyLevel}) · ${escInfo ? "@escalator: " + escInfo.variant.displayName : ""}`;
+      notifyOpticsLayoutChanged(false);
+      reportSize();
+      return;
+    }
+
+    const wasHidden = viewSelector.hidden;
+    viewLoading.hidden = true;
+    viewEmpty.hidden = true;
+    viewLaunched.hidden = true;
+    viewSelector.hidden = false;
+
+    if (!glgControlsMounted) {
+      mountGlgControlsOnce();
+    }
+
+    // Header
+    const topicEl = document.getElementById("topic-line");
+    topicEl.textContent = `Topic: ${data.topic}`;
+    topicEl.title = data.topic;
+
+    document.getElementById("roster-badge").textContent =
+      `${state.ideators.length} ideator${state.ideators.length === 1 ? "" : "s"} · ${selectedFamilies.size} famil${selectedFamilies.size === 1 ? "y" : "ies"}`;
+
+    // Strategy panel
+    updateStrategyPanel();
+
+    // Reset-to-mode-default button
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const modeDefaultCount = (getModeSelection(state.entropyLevel).ideators || []).length;
+    const resetBtn = document.getElementById("btn-reset-mode");
+    const resetLabel = `Reset to ${cfg.label} default`;
+    if (resetBtnInstance && typeof resetBtnInstance.setLabel === "function") {
+      resetBtnInstance.setLabel(resetLabel);
+      resetBtnInstance.setDisabled(!state.customRoster);
+    } else {
+      resetBtn.textContent = resetLabel;
+      resetBtn.disabled = !state.customRoster;
+    }
+    resetBtn.title = state.customRoster
+      ? `Restore ${cfg.label} mode default (${modeDefaultCount} ideators) without changing thinking levels`
+      : `Already using ${cfg.label} mode default (${modeDefaultCount} ideators)`;
+
+    // Clear button disabled if already 0 seats
+    document.getElementById("btn-clear").disabled = state.ideators.length === 0;
+
+    // Family filter & catalog cards
+    updateFamilyFilterBar();
+    buildCatalogGridIfNeeded();
+    updateCardsInPlace();
+
+    // Sync escalator select value
+    const escSelect = document.getElementById("escalator-select");
+    if (escSelect.value !== state.escalatorId) {
+      escSelect.value = state.escalatorId;
+    }
+
+    // Roster seat pills
+    updateRosterPills();
+
+    // Validation banner for Max mode with 1 seat
+    const maxSingleSeat = state.entropyLevel === "max" && state.ideators.length === 1;
+    const valBanner = document.getElementById("validation-banner");
+    valBanner.hidden = !maxSingleSeat;
+    if (maxSingleSeat) {
+      document.getElementById("validation-text").textContent =
+        "Max mode requires at least 2 ideators for peer idea crossover. Add another model, switch to Quick or High, or reset to Max default.";
+      const maxDefaultLen = (getModeSelection("max").ideators || []).length;
+      const valResetBtn = document.getElementById("btn-val-reset-max");
+      valResetBtn.hidden = maxDefaultLen < 2;
+      valResetBtn.textContent = `Reset to Max default (${maxDefaultLen})`;
+    }
+
+    // Footer status message
+    const footerStatus = document.getElementById("footer-status");
+    let statusClass = "status-text";
+    let statusMsg = "";
+    if (state.errorText) {
+      statusClass = "status-text err";
+      statusMsg = state.errorText;
+    } else if (maxSingleSeat) {
+      statusClass = "status-text err";
+      statusMsg = "Add at least 1 more ideator (2+ required for Max peer crossover).";
+    } else if (state.ideators.length === 0) {
+      statusClass = "status-text warn";
+      statusMsg =
+        state.entropyLevel === "max"
+          ? "Select at least 2 ideators to launch Max mode."
+          : "Select at least 1 ideator model to launch.";
+    } else if (selectedFamilies.size === 1 && data.families.length > 1) {
+      statusClass = "status-text warn";
+      statusMsg = "Tip: picking models from 2–3 families gives much higher entropy.";
+    } else {
+      const notes = [];
+      if (data.excludedExhausted && data.excludedExhausted.length > 0) {
+        notes.push(`${data.excludedExhausted.length} exhausted variant(s) hidden`);
+      }
+      if (data.aiCredits) notes.push("AI credits active");
+      statusMsg = notes.length > 0
+        ? notes.join(" · ")
+        : "Only currently available models & thinking levels are shown.";
+    }
+    footerStatus.className = statusClass;
+    footerStatus.textContent = statusMsg;
+
+    // Launch CTA
+    const launchBtn = document.getElementById("btn-launch");
+    const launchLabel = state.sending
+      ? "Launching…"
+      : `Launch swarm (${state.ideators.length} + 1)`;
+    const launchDisabled = !canLaunch();
+    if (launchBtnInstance && typeof launchBtnInstance.setLabel === "function") {
+      launchBtnInstance.setLabel(launchLabel);
+      launchBtnInstance.setDisabled(launchDisabled);
+    } else {
+      launchBtn.textContent = launchLabel;
+      launchBtn.disabled = launchDisabled;
+    }
+    if (GLG && typeof GLG.getOpticalTier === "function" && GLG.getOpticalTier() === "webgl2") {
+      launchBtn.setAttribute("data-glg-webgl-active", launchDisabled ? "false" : "true");
+    }
+
+    // Fallback command box
+    const fallbackBox = document.getElementById("fallback-box");
+    if (state.fallbackCommand) {
+      fallbackBox.hidden = false;
+      document.getElementById("fallback-pre").textContent = state.fallbackCommand;
+      document.getElementById("btn-copy-fallback").textContent = state.copied
+        ? "Copied ✓"
+        : "Copy launch message";
+    } else {
+      fallbackBox.hidden = true;
+    }
+
+    // Ensure travelling glass lens aligns once selector becomes visible.
+    if (wasHidden || justHydrated) {
+      requestAnimationFrame(() => {
+        syncModeTabs(true);
+        notifyOpticsLayoutChanged(true);
+        reportSize();
+      });
+    } else {
+      notifyOpticsLayoutChanged(false);
+      reportSize();
+    }
+  }
+
+  function hydrate(structured) {
+    if (!structured || !Array.isArray(structured.catalog)) return;
+    state.data = structured;
+    state.entropyLevel = VALID_MODES.includes(structured.level) ? structured.level : "high";
+    state.tabooText = Array.isArray(structured.taboo) ? structured.taboo.join(", ") : "";
+    state.familyFilter = "All";
+    state.launched = false;
+    state.sending = false;
+    state.fallbackCommand = "";
+    state.errorText = "";
+    state.copied = false;
+
+    const standardCount = MODE_META[state.entropyLevel].defaultSeats;
+    const hasCustomWorkers =
+      Boolean(structured.explicitWorkers) ||
+      (typeof structured.workers === "number" && structured.workers !== standardCount);
+    state.customRoster = hasCustomWorkers;
+
+    const initialSel = hasCustomWorkers
+      ? (structured.defaultSelection || getModeSelection(state.entropyLevel))
+      : getModeSelection(state.entropyLevel);
+
+    applyInitialSelection(initialSel, structured.effort || "high");
+    rebuildStaticCatalogWidgets();
+    updateUI(true);
+    announceStrategy();
+  }
+
+  // ── Persistent event listeners (bound once) ──
+  function bindStaticListeners() {
+    const modeTabsEl = document.getElementById("mode-tabs");
+    modeTabsEl.addEventListener("change", (e) => {
+      const next = e && e.detail && e.detail.value;
+      if (next && VALID_MODES.includes(next)) {
+        setMode(next, { fromTabsEvent: true });
+      }
+    });
+
+    // Fallback interaction if GlassTabs bundle wasn't injected
+    modeTabsEl.addEventListener("click", (e) => {
+      if (modeTabsInstance) return;
+      const tab = e.target.closest('[role="tab"]');
+      if (tab && tab.dataset.value) {
+        setMode(tab.dataset.value, { fromTabsEvent: false });
+      }
+    });
+
+    modeTabsEl.addEventListener("keydown", (e) => {
+      if (modeTabsInstance) return;
+      const tabs = Array.from(modeTabsEl.querySelectorAll('[role="tab"]'));
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = tabs.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        tabs[nextIdx].focus();
+        setMode(tabs[nextIdx].dataset.value, { fromTabsEvent: false });
+      }
+    });
+
+    document.getElementById("btn-reset-mode").addEventListener("click", resetToModeDefault);
+    document.getElementById("btn-last-used").addEventListener("click", applyLastUsedSelection);
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      state.ideators = [];
+      state.customRoster = true;
+      state.errorText = "";
+      state.fallbackCommand = "";
+      updateUI(false);
+      announceStrategy("Cleared all seats.");
+    });
+
+    document.getElementById("escalator-select").addEventListener("change", (e) => {
+      state.escalatorId = e.target.value;
+      updateUI(false);
+    });
+
+    document.getElementById("taboo-input").addEventListener("input", (e) => {
+      state.tabooText = e.target.value;
+    });
+
+    document.getElementById("btn-launch").addEventListener("click", handleLaunch);
+
+    document.getElementById("btn-val-reset-max").addEventListener("click", resetToModeDefault);
+    document.getElementById("btn-val-switch-high").addEventListener("click", () => {
+      setMode("high", { fromTabsEvent: false });
+    });
+
+    document.getElementById("btn-edit-roster").addEventListener("click", () => {
+      state.launched = false;
+      updateUI(false);
+      requestAnimationFrame(() => {
+        syncModeTabs(true);
+        reportSize();
+      });
+    });
+
+    document.getElementById("btn-copy-fallback").addEventListener("click", async () => {
+      if (!state.fallbackCommand) return;
+      try {
+        await navigator.clipboard.writeText(state.fallbackCommand);
+        state.copied = true;
+        updateUI(false);
+        setTimeout(() => {
+          state.copied = false;
+          updateUI(false);
+        }, 1500);
+      } catch (_) {}
+    });
+  }
+
+  // ── Host message handler ──
+  window.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+    // Response to an outgoing request
+    if (msg.id !== undefined && !msg.method) {
+      const entry = pendingRpc.get(msg.id);
+      if (entry) {
+        pendingRpc.delete(msg.id);
+        if (msg.error) entry.reject(new Error(msg.error.message || "RPC error"));
+        else entry.resolve(msg.result);
+      }
+      return;
+    }
+
+    // Incoming request from host
+    if (msg.id !== undefined && msg.method) {
+      if (msg.method === "ping") {
+        postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
+      } else if (msg.method === "ui/resource-teardown") {
+        destroyGlgAll();
+        postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
+      }
+      return;
+    }
+
+    // Incoming notification from host
+    if (msg.method === "ui/notifications/host-context-changed") {
+      applyHostContext(msg.params);
+      reportSize();
+    } else if (msg.method === "ui/notifications/tool-result") {
+      let structured = msg.params && msg.params.structuredContent;
+      if (typeof structured === "string") {
+        try { structured = JSON.parse(structured); } catch (_) { structured = null; }
+      }
+      if (structured) hydrate(structured);
+    } else if (msg.method === "ui/notifications/tool-cancelled") {
+      state.errorText = "Tool call was cancelled.";
+      updateUI(false);
+    }
+  });
+
+  async function init() {
+    initGlgEngineOnce();
+    bindStaticListeners();
+    try {
+      const res = await rpcRequest("ui/initialize", {
+        appInfo: { name: "entropy-swarm-selector", version: "0.2.0" },
+        appCapabilities: { availableDisplayModes: ["inline"] },
+        protocolVersion: "2026-01-26",
+      });
+      hostCapabilities = (res && res.hostCapabilities) || {};
+      if (res && res.hostContext) applyHostContext(res.hostContext);
+      rpcNotify("ui/notifications/initialized", {});
+      reportSize();
+    } catch (err) {
+      const loading = document.getElementById("view-loading");
+      if (loading) {
+        loading.hidden = false;
+        loading.textContent = `Could not initialize selector: ${err.message}`;
+      }
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

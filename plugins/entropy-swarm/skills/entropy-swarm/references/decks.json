@@ -1,0 +1,230 @@
+{
+  "cliche_traps": [
+    "\"AI-powered copilot/assistant\" that just wraps a chat box around the problem",
+    "Gamification with points, badges, streaks, or generic leaderboards",
+    "\"Unified single-pane-of-glass dashboard\" or \"centralized portal\"",
+    "\"Two-sided marketplace connecting X and Y\" without a novel clearing mechanism",
+    "Tired nature/music metaphors (ant colonies, mycelium networks, jazz improvisation, coral reefs, immune systems)",
+    "\"Slack/email bot that sends smart notifications and weekly summaries\"",
+    "\"Blockchain/tokens for trust\" where a plain ledger or social norm suffices",
+    "Vague \"personalized recommendations using ML\" with no concrete signal or loop"
+  ],
+  "lenses": [
+    {
+      "id": "analogist",
+      "title": "Structural Analogist",
+      "directive": "Transfer an exact *mechanism* (states, transitions, feedback loop, and failure mode) from your alien domain. Surface metaphors and cute naming are banned."
+    },
+    {
+      "id": "inverter",
+      "title": "Assumption Inverter",
+      "directive": "First invent the most catastrophically bad or exact opposite solution to the problem, then flip each load-bearing lever into a genuinely compelling design."
+    },
+    {
+      "id": "extremist",
+      "title": "Parameter Extremist",
+      "directive": "Take one sacred default parameter (latency, price, group size, persistence, trust, UI surface) and slam it to 0, 1, or infinity — then build what only works there."
+    },
+    {
+      "id": "archaeologist",
+      "title": "Idea Archaeologist",
+      "directive": "Resurrect an abandoned or obscure idea from 1950–2010 (or pre-digital craft) that failed only because of a missing precondition that now exists cheaply."
+    },
+    {
+      "id": "eliminator",
+      "title": "Via Negativa Eliminator",
+      "directive": "Deliver 80%+ of the desired outcome strictly by *deleting*, forbidding, or collapsing the single most sacred component, step, or intermediary."
+    },
+    {
+      "id": "economist",
+      "title": "Mechanism Designer",
+      "directive": "Refuse to solve the problem with rules, features, or willpower. Redesign incentives, prices, auctions, deposits, signaling, or skin-in-the-game so self-interest solves it."
+    },
+    {
+      "id": "anthropologist",
+      "title": "Shadow-Workflow Anthropologist",
+      "directive": "Ignore what people *claim* they want. Design for laziness, status, anxiety, face-saving, gossip, spreadsheets, and the secret workarounds people already use."
+    },
+    {
+      "id": "adversary",
+      "title": "Adversarial Engineer",
+      "directive": "Assume half the participants are noisy, lazy, or actively trying to game the system — and turn that adversarial energy into the engine that strengthens it."
+    },
+    {
+      "id": "composer",
+      "title": "Tiny-Primitive Composer",
+      "directive": "Forbid end-to-end features. Invent 2–3 brutally simple, composable primitives (like Unix pipes) that let users accidentally invent solutions you never foresaw."
+    },
+    {
+      "id": "time-traveler",
+      "title": "2036 Retrospective",
+      "directive": "Assume you are in 2036 and today's entire approach looks as quaint as faxing PDFs to sign them. Describe the weird thing that replaced it — and the wedge that started it now."
+    },
+    {
+      "id": "game-designer",
+      "title": "Systems Game Designer",
+      "directive": "No badges or points! Use real game-design craft: fog of war, asymmetric roles, irreversible choices, tight feedback loops, tension/release, or co-op interdependence."
+    },
+    {
+      "id": "outlier",
+      "title": "Edge-Case Minimalist",
+      "directive": "Design obsessively for the single weirdest, most extreme 1% user. Make it impossibly good for them, and explain how that sharp edge later swallows the mainstream."
+    }
+  ],
+  "alien_domains": [
+    "Double-entry Venetian merchant bookkeeping (balanced contra-accounts and trial audits)",
+    "Paris pneumatic-tube mail network (canister routing, pressure zones, physical dispatch)",
+    "Railway mechanical interlocking signal boxes (physical levers that make collisions unrepresentable)",
+    "Maritime salvage law (no cure, no pay; opportunistic rescue claims)",
+    "Dutch descending-price flower auctions (speed via downward ticking clocks)",
+    "Tidal barrage hydro-engineering (capturing bidirectional ebb-and-flow cycles)",
+    "Japanese kintsugi repair craft (making fractures structurally stronger and conspicuously visible)",
+    "Dry-stone walling without mortar (stability from friction, gravity, and through-stones alone)",
+    "Submarine ballast and trim tanks (neutral buoyancy via controlled intake and venting)",
+    "Swiss mechanical watch escapement (converting continuous tension into discrete regulated ticks)",
+    "Ancient Roman aqueduct settling basins (slowing flow periodically so silt drops out passively)",
+    "Letterpress movable-type lockup (furniture, quoins, and chasing tension holding thousands of loose pieces)",
+    "Actuarial tontines (pooled longevity payouts that concentrate reward in survivors)",
+    "Monastic scriptorium marginalia and glossing (layered commentary living right beside canonical text)",
+    "Theatrical counterweight fly-rigging (one stagehand moving tons via balanced arbors and pin rails)",
+    "Canal lock flight hydraulics (lifting loads stepwise across elevation using only gravity and valves)",
+    "Air-traffic-control holding stacks (turning spatial congestion into ordered altitude-time queues)",
+    "Salt-pan solar evaporation ponds (progressive fractional crystallization across shallow basins)",
+    "Lighthouse Fresnel lens optics (collapsing huge bulk into stepped concentric rings with higher focus)",
+    "Nomadic yurt collapsible tension rings (khana lattice + crown compression resisting wind without foundations)",
+    "Polynesian stick-chart wave navigation (reading interference patterns and swell refractions, not landmarks)",
+    "CRISPR bacterial spacer archives (storing compact snippets of past invaders as future immune keys)",
+    "Sourdough starter backslopping (maintaining stability through controlled discard and feeding cadence)",
+    "Forensic palynology (reconstructing hidden histories from trace pollen grains left behind)",
+    "Semaphore optical telegraph towers (short-hop visual relays with compression codebooks and fog fallback)",
+    "Medieval guild masterpiece exams (earning autonomy by shipping one inspected canonical work)",
+    "Origami Miura-ori tessellation (rigid flat sheet unfolding or collapsing along a single degree of freedom)",
+    "High-frequency dark-pool midpoint matching (hiding order size until an exact counter-party appears)",
+    "Intertidal barnacle protein cement (displacing water first to bond permanently in hostile wet conditions)",
+    "Hydrothermal vent chemosynthesis (thriving on toxic chemical gradients with zero sunlight)",
+    "Printmaking mezzotint rockers (starting from pure solid black and burnishing out the light)",
+    "Library Cutter alphanumeric shelving (inserting infinite new entries between two neighbors without renumbering)",
+    "Forensic linguistics stylometry (identifying origin from subtle function-word ratios, not explicit tags)",
+    "Volcanic obsidian pressure flaking (removing razor-sharp flakes by exact angle of concentrated force)",
+    "Permafrost thermosyphon foundations (passively dumping heat in winter to stay frozen through summer)",
+    "Orchestral timpani pedaling and sympathetic resonance (tuning tension mid-piece while neighbors vibrate)",
+    "Wildfire prescribed controlled burns (scheduling tiny intentional losses to prevent catastrophic collapse)",
+    "Customs bonded warehouses (deferring irreversible commitment/tariffs until the exact moment of crossing)",
+    "Beekeeping wax-comb hexagonal sharing (zero wasted perimeter by turning every wall into a shared asset)",
+    "Japanese train-driver shisa kanko (pointing-and-calling to force physical attention onto silent state)"
+  ],
+  "radical_constraints": [
+    "Must store zero persistent history (every session starts completely amnesiac or stateless)",
+    "Must deliver its entire core value in under 15 seconds from cold start",
+    "Must work asynchronously across a forced 24-hour latency gap",
+    "Must have zero graphical UI — only plain text, CLI, audio, or a single physical gesture",
+    "Must invert who pays and who receives the value",
+    "Must make the *failure or error state* the primary, most valuable output",
+    "Must auto-expire and self-destruct after 7 days unless deliberately renewed",
+    "Must operate with strictly zero notifications, alerts, or polling",
+    "Must expose only ONE number or ONE binary signal to the user — hiding 99% of state",
+    "Must have zero configuration knobs, toggles, or settings",
+    "Must work equally well for exactly 3 people or 3 million people with the same core mechanic",
+    "Must cost essentially $0 in marginal compute per participant",
+    "Must be 100% reversible with a single atomic undo — no irreversible cliff edges",
+    "Must work offline-first with rare, messy, conflict-prone reconciliation",
+    "Must never collect, store, or reveal personal identity (fully pseudonymous or anonymous)",
+    "Must be completely public and transparent by default — zero private hiding",
+    "Must remove the central coordinator, manager, or admin completely",
+    "Must forbid adding new tools/steps — it can only live inside an existing artifact people already touch",
+    "Must treat the slowest or least-skilled participant as the pacing rhythm",
+    "Must allow a newcomer to fork, break, and throw away their own copy in under 60 seconds",
+    "Must generate its value solely as a *side effect* of something people already do grudgingly",
+    "Must cap total output at 280 characters (or 5 lines) — ruthless compression",
+    "Must require two independent strangers to agree before anything takes effect",
+    "Must turn the most boring maintenance chore into a visible, shared artifact",
+    "Must be explainable on the back of a napkin with zero jargon"
+  ],
+  "oblique_provocations": [
+    "Treat the bottleneck as the product, not the thing to optimize away.",
+    "What if the system only woke up once a week — and you looked forward to it?",
+    "Assume the user is actively lying to the form; design for the truth leaking out sideways.",
+    "Move the hard step ten minutes earlier — or ten days later.",
+    "Make the private draft public and the polished final output disposable.",
+    "Replace the smartest component with a dumb, predictable ritual.",
+    "What would a fiercely lazy genius build on a Friday afternoon?",
+    "Optimize for *memorable surprise* instead of *zero friction*.",
+    "Suppose everyone can see the result, but nobody knows whose idea it was.",
+    "Stop preventing the mistake; make recovering from it feel like a superpower.",
+    "Build the negative space: only record what *did not* happen.",
+    "If you had to charge 100x more — or pay users to touch it — what changes first?",
+    "What happens when you reverse the arrow of causality between input and output?",
+    "Cut the feature set in half, then make the remaining half absurdly over-engineered.",
+    "Design it as a *weapon* for the underdog, not a utility for the incumbent.",
+    "Turn a synchronous meeting into an asynchronous artifact — or an artifact into a live duel.",
+    "Ask: what is the one rule everyone obeys out of habit that has no teeth anymore?",
+    "Give the output an explicit half-life and show it visibly decaying.",
+    "Let the system refuse 90% of requests — and explain *why* like a blunt mentor.",
+    "Hide the metric everyone games; expose the embarrassing second-order metric instead.",
+    "What would this look like if it were handed down as a *contract* instead of a *tool*?",
+    "Start from the moment the user quits in frustration and work strictly backward.",
+    "Make two normally competing stakeholders share the exact same fate.",
+    "Suppose accuracy drops to 70%, but speed rises 1000x — where does that become magic?",
+    "Treat the entire solution as a *scaffolding* meant to be torn down once it succeeds."
+  ],
+  "mutation_operators": [
+    {
+      "id": "FUSE_MECHANISMS",
+      "instruction": "Take the *engine* (how it works) of Idea A and bolt it onto the *target/problem framing* of Idea B. Discard A's framing and B's engine."
+    },
+    {
+      "id": "MAKE_THE_BUG_THE_FEATURE",
+      "instruction": "Find the single biggest fatal flaw of Idea A, and use Idea B's core mechanic to turn that exact flaw into the main selling point."
+    },
+    {
+      "id": "SWAP_SUBSTRATES",
+      "instruction": "Keep the spirit of Idea A, but force it to run entirely inside the physical, social, or technical medium of Idea B."
+    },
+    {
+      "id": "PARASITIZE",
+      "instruction": "Embed Idea B as a tiny, invisible parasite living inside Idea A's normal workflow — zero standalone adoption needed."
+    },
+    {
+      "id": "INVERT_SCARCITY",
+      "instruction": "Combine A and B, then identify what the hybrid treats as scarce vs. abundant — and swap them completely."
+    },
+    {
+      "id": "COLLAPSE_TO_PROTOCOL",
+      "instruction": "Strip both A and B down to a single shared 3-step protocol or file format, then invent a wildly unexpected third skin on top."
+    },
+    {
+      "id": "REPLACE_TECH_WITH_SOCIAL",
+      "instruction": "Merge A and B, then rip out the most complex technical piece and replace it with a clever human ritual, pact, or incentive."
+    },
+    {
+      "id": "ADD_DECAY_OR_SCARCITY",
+      "instruction": "Fuse A and B, then make every artifact in the hybrid ephemeral, rivalrous, or strictly limited in count — follow the consequences."
+    },
+    {
+      "id": "FLIP_MULTIPLAYER",
+      "instruction": "Combine A and B, and if the result is solo turn it intensely multiplayer (or adversarial); if multiplayer, collapse it into a razor-sharp solo ritual."
+    },
+    {
+      "id": "SCALE_SHIFT_1000X",
+      "instruction": "Fuse A and B, then either shrink the scope to a tiny 60-second micro-moment OR blow it up to an entire ecosystem — pick whichever sounds weirder."
+    },
+    {
+      "id": "DIALECTIC_SYNTHESIS",
+      "instruction": "Identify the exact point where A and B violently contradict each other. Refuse to compromise — build a third thing that makes *both* extremes true at once."
+    },
+    {
+      "id": "REVERSE_THE_FUNNEL",
+      "instruction": "Merge A and B, then start the user at the *end* (the finished artifact/outcome) and generate the journey in reverse."
+    }
+  ],
+  "horizons": [
+    "Must work tomorrow with zero new infrastructure or approvals",
+    "Assume compute and bandwidth are 100x cheaper, while human attention is 10x scarcer",
+    "Assume your first 10 users are hostile skeptics trying to prove it useless in 2 minutes",
+    "Assume it must spread purely by someone seeing its output artifact (zero marketing)",
+    "Assume it lives inside a 50-year-old legacy organization allergic to change",
+    "Assume the core interaction happens live in front of an audience of 20 peers",
+    "Assume regulation bans the #1 data source everyone currently relies on",
+    "Assume a single solo craftsperson must operate it forever with zero ops team"
+  ]
+}

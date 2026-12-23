@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "selector": {
+      "command": "python3",
+      "args": [
+        "-u",
+        "${PLUGIN_ROOT}/mcp/server.py",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
+      "tools": {
+        "open_model_selector": {
+          "eager": true
+        },
+        "present_shortlist": {
+          "eager": true
+        }
+      }
+    }
+  }
+}

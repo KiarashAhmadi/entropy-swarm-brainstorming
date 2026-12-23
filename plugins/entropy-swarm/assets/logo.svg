@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Entropy Swarm logo">
+  <defs>
+    <linearGradient id="es-core" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5E7E"/>
+      <stop offset="50%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="es-ring" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Divergent orbital arcs (10% outer margin kept clear inside 13..115) -->
+  <g fill="none" stroke-linecap="round" stroke-width="3.5" opacity="0.85">
+    <path d="M64 64 L29 31" stroke="#F59E0B" stroke-dasharray="6 5"/>
+    <path d="M64 64 L100 34" stroke="#06B6D4"/>
+    <path d="M64 64 L101 87" stroke="#10B981" stroke-dasharray="6 5"/>
+    <path d="M64 64 L40 101" stroke="#EC4899"/>
+    <path d="M64 64 L22 68" stroke="#8B5CF6"/>
+    <!-- Asymmetric crossover tension arc -->
+    <path d="M29 31 C56 14, 88 18, 100 34" stroke="url(#es-ring)" stroke-width="2.75" opacity="0.7"/>
+    <path d="M101 87 C86 108, 60 110, 40 101" stroke="#06B6D4" stroke-width="2.75" opacity="0.7"/>
+  </g>
+
+  <!-- Satellite multi-model swarm nodes (distinct shapes for high entropy) -->
+  <!-- Diamond -->
+  <polygon points="29,21 39,31 29,41 19,31" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Hexagon -->
+  <polygon points="100,24 109,29 109,39 100,44 91,39 91,29" fill="#06B6D4" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Triangle -->
+  <polygon points="101,76 111,94 91,94" fill="#10B981" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Circle -->
+  <circle cx="40" cy="101" r="9.5" fill="#EC4899" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Rounded square -->
+  <rect x="14.5" y="60.5" width="15" height="15" rx="3.5" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="2" transform="rotate(-14 22 68)"/>
+
+  <!-- Central 4-point spark / entropy prism -->
+  <path d="M64 41 C66 56, 72 62, 87 64 C72 66, 66 72, 64 87 C62 72, 56 66, 41 64 C56 62, 62 56, 64 41 Z" fill="url(#es-core)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="64" cy="64" r="4.5" fill="#FFFFFF"/>
+</svg>
