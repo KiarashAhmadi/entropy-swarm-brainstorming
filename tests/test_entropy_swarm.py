@@ -541,10 +541,11 @@ class TestMcpSelectorServer(unittest.TestCase):
         )
         raw_sel_html = (PLUGIN_ROOT / "mcp" / "model-selector.html").read_text(encoding="utf-8")
         glg_vendor_dir = PLUGIN_ROOT / "mcp" / "vendor" / "google-liquid-glass"
-        glg_css = (glg_vendor_dir / "google-liquid-glass.bundle.css").read_text(encoding="utf-8")
-        glg_js = (glg_vendor_dir / "google-liquid-glass.bundle.js").read_text(encoding="utf-8")
-        self.assertTrue(glg_css.strip(), "Bundled GLG CSS must be non-empty")
-        self.assertTrue(glg_js.strip(), "Bundled GLG JS must be non-empty")
+        glg_css = (glg_vendor_dir / "dist" / "google-liquid-glass.bundle.css").read_text(encoding="utf-8")
+        glg_js = (glg_vendor_dir / "dist" / "google-liquid-glass.bundle.js").read_text(encoding="utf-8")
+        glg_commit = (glg_vendor_dir / "UPSTREAM_COMMIT").read_text(encoding="utf-8").strip()
+        self.assertIn(f"@ {glg_commit})", glg_css[:200], "Rebuild dist/ with build.mjs")
+        self.assertIn(f"@ {glg_commit})", glg_js[:200], "Rebuild dist/ with build.mjs")
         expected_sel_html = raw_sel_html.replace(
             "<!-- __GLG_INLINE_CSS__ -->",
             f'<style id="glg-inline-css">\n{glg_css.replace("</style", "<\\/style")}\n</style>',

@@ -1,27 +1,25 @@
-# Google Liquid Glass — Prebundled Offline Assets
+# Google Liquid Glass — vendored engine
 
-This directory ships prebundled, offline-ready Vanilla assets for **Google Liquid Glass**,
-inlined at serve time by `plugins/entropy-swarm/mcp/server.py` into
-`ui://entropy-swarm/model-selector.html` so the MCP App works with strict offline CSP
-(`default-src 'none'`, zero external requests, zero runtime build step).
+The model selector's glass, springs, and Material 3 tokens. MCP Apps run under a strict offline CSP,
+so `mcp/server.py` inlines the two files in `dist/` into `ui://entropy-swarm/model-selector.html`.
 
-## Upstream Attribution
-
-- **Source repository:** `https://github.com/KiarashAhmadi/kas-design`
+- **Source:** `https://github.com/KiarashAhmadi/kas-design`, `skills/google-liquid-glass/resources/`
 - **Author:** Kiarash Ahmadi (`KiarashAhmadi`)
-- **Upstream path:** `skills/google-liquid-glass/resources/`
-- **Pinned commit:** `b22bda9`
-- **Bundling method:** Trimmed verbatim unmodified upstream ES modules (used helpers from `core/index.js` + `GlassButton` and `GlassTabs` from `components/actions.js`, tree-shaken by `esbuild`) and stylesheets (`tokens.css` + `components/actions.css`) bundled via `esbuild` into an IIFE (`window.GoogleLiquidGlass`) and a single CSS file.
+- **Pinned commit:** see `UPSTREAM_COMMIT`
 
 ## Files
 
-- `google-liquid-glass.bundle.css` — Bundled verbatim M3 tonal tokens + actions component styles (`tokens.css` + `actions.css`).
-- `google-liquid-glass.bundle.js` — Tree-shaken verbatim optical engine (Tier 1 WebGL2 -> Tier 2 SVG SDF -> Tier 3 CSS -> Solid), fluid spring physics, OKLCH Dynamic Color, a11y core, and `GlassButton` / `GlassTabs` on `window.GoogleLiquidGlass`.
-- `build.mjs` — Reproducible local build script to regenerate both bundles from an upstream `kas-design` checkout.
+- `resources/` — Verbatim copy of the upstream engine. Never edit it; the skill's audit compares it with upstream.
+- `dist/google-liquid-glass.bundle.js` — `mountGlass()`, `getGlassInstance()`, and engine status helpers on `window.GoogleLiquidGlass`.
+- `dist/google-liquid-glass.bundle.css` — `tokens.css` and `components/actions.css`. The selector uses only buttons and tabs, so input and overlay styles are left out.
+- `build.mjs` — Rebuilds `dist/`, and optionally updates `resources/` first. Uses `esbuild` (through `npx` if it is not installed).
 
-## Rebuilding Locally
+## Update to a new version
 
 ```bash
-node plugins/entropy-swarm/mcp/vendor/google-liquid-glass/build.mjs \
-  --source /path/to/kas-design/skills/google-liquid-glass/resources
+cd plugins/entropy-swarm/mcp/vendor/google-liquid-glass
+node build.mjs --source /path/to/kas-design/skills/google-liquid-glass/resources
 ```
+
+Run `node build.mjs` without arguments to rebuild `dist/` from the vendored copy. Then run `make test`
+and the skill's `scripts/audit-glass.mjs` against the running selector.

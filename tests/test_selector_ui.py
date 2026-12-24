@@ -1882,6 +1882,20 @@ class TestSelectorUI(unittest.TestCase):
                 // Wide viewport overflow check
                 const wideOverflow = ctx.doc.documentElement.scrollWidth - ctx.doc.documentElement.clientWidth;
 
+                // A blocked Launch button turns matte: no lens behind its muted label, and the lens returns after
+                const launchBtn = ctx.doc.getElementById("btn-launch");
+                const waitLaunchLens = async (expected) => {{
+                  for (let i = 0; i < 120; i++) {{
+                    if (launchBtn.hasAttribute("data-glg-webgl-active") === expected) break;
+                    await nextFrame();
+                  }}
+                  return launchBtn.hasAttribute("data-glg-webgl-active");
+                }};
+                ctx.doc.getElementById("btn-clear").click();
+                const blockedLaunch = {{ disabled: launchBtn.disabled, lens: await waitLaunchLens(false) }};
+                ctx.doc.getElementById("btn-reset-mode").click();
+                const readyLaunch = {{ disabled: launchBtn.disabled, lens: await waitLaunchLens(true) }};
+
                 // Verify Launch suspends WebGL2 canvas/context while collapsed, and Edit roster restores it
                 ctx.doc.getElementById("btn-launch").click();
                 await ctx.sleep(250);
@@ -1923,6 +1937,8 @@ class TestSelectorUI(unittest.TestCase):
                   stackingTraps,
                   minBtnGap,
                   wideOverflow,
+                  blockedLaunch,
+                  readyLaunch,
                   launchedCanvasCount,
                   launchedStats,
                   resumedCanvasCount,
@@ -1945,6 +1961,9 @@ class TestSelectorUI(unittest.TestCase):
         self.assertEqual(webgl_data["pingRes"], {})
         self.assertEqual(webgl_data["teardownRes"], {})
         self.assertEqual(webgl_data["opticalTier"], "webgl2")
+
+        self.assertEqual(webgl_data["blockedLaunch"], {"disabled": True, "lens": False})
+        self.assertEqual(webgl_data["readyLaunch"], {"disabled": False, "lens": True})
 
         # Launch suspends WebGL2 while collapsed; Edit roster restores canvas and aligned lens
         self.assertEqual(webgl_data["launchedCanvasCount"], 0)

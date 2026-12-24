@@ -174,26 +174,38 @@
     letter-spacing: 0.01em;
   }
 
-  /* Google Blue tonal track behind the travelling clear optical glass lens */
+  /* Artwork behind the travelling lens: two ripple fields crossing, like ideas from separate
+     models. The lens can only bend edges, so the lines are what make its refraction visible. */
   .mode-tabs.glg-tabs {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--md-sys-color-primary-container, #d3e3fd) 76%, var(--md-sys-color-surface-container-high, #e6ecf6)) 0%,
-      color-mix(in srgb, var(--md-sys-color-secondary-container, #c2e7ff) 52%, var(--md-sys-color-surface-container-high, #e6ecf6)) 100%
-    );
+    --ripple: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 30%, transparent);
+    --ripple-alt: color-mix(in srgb, var(--md-sys-color-surface-container-lowest, #ffffff) 70%, transparent);
+    background:
+      repeating-radial-gradient(circle at 8% 150%, transparent 0 15px, var(--ripple) 15px 16.5px),
+      repeating-radial-gradient(circle at 98% -60%, transparent 0 21px, var(--ripple-alt) 21px 23px),
+      linear-gradient(
+        112deg,
+        var(--md-sys-color-primary-container, #d3e3fd) 0 46%,
+        var(--md-sys-color-secondary-container, #c2e7ff) 46%
+      );
     border: 1px solid color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 20%, var(--md-sys-color-outline-variant, #c4c7c5));
     padding: 4px;
     gap: 4px;
     max-width: 100%;
   }
 
+  /* Deeper track and muted resting labels in dark mode, so the selected tab stands out */
   :root[data-theme='dark'] .mode-tabs.glg-tabs {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--md-sys-color-primary-container, #0842a0) 58%, var(--md-sys-color-surface-container-high, #222936)) 0%,
-      color-mix(in srgb, var(--md-sys-color-secondary-container, #004a77) 44%, var(--md-sys-color-surface-container-high, #222936)) 100%
-    );
-    border-color: color-mix(in srgb, var(--md-sys-color-primary, #a8c7fa) 28%, rgba(255, 255, 255, 0.14));
+    --ripple: color-mix(in srgb, var(--md-sys-color-primary, #a8c7fa) 28%, transparent);
+    --ripple-alt: color-mix(in srgb, var(--md-sys-color-primary, #a8c7fa) 16%, transparent);
+    background-color: var(--md-sys-color-surface-container-high, #222936);
+    background-image:
+      repeating-radial-gradient(circle at 8% 150%, transparent 0 15px, var(--ripple) 15px 16.5px),
+      repeating-radial-gradient(circle at 98% -60%, transparent 0 21px, var(--ripple-alt) 21px 23px),
+      linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--md-sys-color-primary-container, #0842a0) 34%, transparent) 0 46%,
+        color-mix(in srgb, var(--md-sys-color-secondary-container, #004a77) 34%, transparent) 46%
+      );
   }
 
   .mode-tabs .glg-tab {
@@ -202,15 +214,19 @@
     font-size: 13px;
     font-weight: 500;
     gap: 6px;
-    color: var(--md-sys-color-on-surface-variant, #444746);
+    color: var(--md-sys-color-on-surface, #1f1f1f);
+  }
+
+  :root[data-theme='dark'] .mode-tabs .glg-tab[aria-selected='false']:not(:hover) {
+    color: var(--md-sys-color-on-surface-variant, #c4c7c5);
   }
 
   .mode-tabs .glg-tab:hover:not(:disabled) {
     color: var(--md-sys-color-on-surface, #1f1f1f);
   }
 
-  .mode-tabs .glg-tab[aria-selected='true'] {
-    color: var(--md-sys-color-on-surface, #1f1f1f);
+  :root[data-theme='dark'] .mode-tabs .glg-tab[aria-selected='true'] {
+    color: #ffffff;
   }
 
   .mode-tabs .glg-tab[aria-selected='true'] .mode-tab-icon {
@@ -1040,7 +1056,7 @@
 
   @media (prefers-reduced-transparency: reduce) {
     .mode-tabs.glg-tabs {
-      background: var(--md-sys-color-surface-container-high, #e6ecf6);
+      background: var(--md-sys-color-surface-container-high, #e6ecf6) !important;
       border-color: var(--md-sys-color-outline, #747775);
     }
   }
@@ -1075,6 +1091,7 @@
         <div
           id="mode-tabs"
           class="glg-tabs mode-tabs"
+          data-glg-component="tabs"
           role="tablist"
           aria-labelledby="mode-label"
           data-glg-backdrop
@@ -1119,7 +1136,7 @@
     <div class="toolbar" role="toolbar" aria-label="Roster and thinking controls">
       <div class="toolbar-group">
         <span class="toolbar-label">Roster:</span>
-        <button id="btn-reset-mode" class="glg-btn glg-btn-tonal glg-btn-sm" type="button">Reset to Quick default</button>
+        <button id="btn-reset-mode" class="glg-btn glg-btn-tonal glg-btn-sm" data-glg-component="button" type="button">Reset to Quick default</button>
         <button id="btn-last-used" class="tool-btn" type="button" hidden>Last used</button>
         <button id="btn-clear" class="tool-btn" type="button">Clear</button>
       </div>
@@ -1158,7 +1175,7 @@
     <footer class="footer">
       <span id="footer-status" class="status-text"></span>
       <div class="actions">
-        <button id="btn-launch" class="glg-btn glg-btn-filled" type="button">Launch swarm (0 + 1)</button>
+        <button id="btn-launch" class="glg-btn glg-btn-filled" data-glg-component="button" type="button">Launch swarm (0 + 1)</button>
       </div>
     </footer>
 
@@ -1238,121 +1255,47 @@
     return fallback;
   }
 
-  // ── Google Liquid Glass lifecycle (single engine, zero duplicate WebGL2 contexts) ──
-  let cleanupGlgEngine = null;
-  let modeTabsInstance = null;
-  let launchBtnInstance = null;
-  let resetBtnInstance = null;
-  let glgControlsMounted = false;
+  // ── Google Liquid Glass ──
+  // mountGlass() mounts every [data-glg-component] and follows theme, layout, and DOM changes.
+  // Stopping it also releases the WebGL2 context, so collapsed cards in chat history cost nothing.
+  let unmountGlass = null;
 
-  function initGlgEngineOnce() {
-    if (cleanupGlgEngine || !GLG || typeof GLG.initGoogleLiquidGlass !== "function") return;
-    try {
-      const seed = (GLG.GOOGLE_SEED_PRESETS && GLG.GOOGLE_SEED_PRESETS.googleBlue) || "#0B57D0";
-      cleanupGlgEngine = GLG.initGoogleLiquidGlass(document, {
-        tier: "auto",
-        preset: "fluid",
-        seed,
-        powerPreference: "low-power",
-        pointerWakePad: 36,
-        destroyEngineOnCleanup: true,
-        registerSurfaces: false,
-        fluidControls: false,
-      });
-    } catch (_) {
-      cleanupGlgEngine = null;
-    }
+  function startGlass() {
+    if (unmountGlass || !GLG) return;
+    unmountGlass = GLG.mountGlass(document, {
+      powerPreference: "low-power",
+      pointerWakePad: 36,
+      destroyEngineOnCleanup: true,
+    });
   }
 
-  function mountGlgControlsOnce() {
-    if (glgControlsMounted) return;
-    glgControlsMounted = true;
-    if (!GLG) return;
-
-    const modeTabsEl = document.getElementById("mode-tabs");
-    const launchBtnEl = document.getElementById("btn-launch");
-    const resetBtnEl = document.getElementById("btn-reset-mode");
-
-    try {
-      if (modeTabsEl && GLG.GlassTabs && typeof GLG.GlassTabs.mount === "function") {
-        modeTabsInstance = GLG.GlassTabs.mount(modeTabsEl, {
-          activation: "automatic",
-          value: state.entropyLevel,
-        });
-      }
-    } catch (_) {
-      modeTabsInstance = null;
-    }
-
-    try {
-      if (launchBtnEl && GLG.GlassButton && typeof GLG.GlassButton.mount === "function") {
-        launchBtnInstance = GLG.GlassButton.mount(launchBtnEl, {
-          variant: "filled",
-          size: "md",
-          fluid: true,
-        });
-      }
-    } catch (_) {
-      launchBtnInstance = null;
-    }
-
-    try {
-      if (resetBtnEl && GLG.GlassButton && typeof GLG.GlassButton.mount === "function") {
-        resetBtnInstance = GLG.GlassButton.mount(resetBtnEl, {
-          variant: "tonal",
-          size: "sm",
-          fluid: true,
-        });
-      }
-    } catch (_) {
-      resetBtnInstance = null;
-    }
-
-    if (typeof GLG.invalidateBackdrop === "function") {
-      GLG.invalidateBackdrop(false);
-    }
+  function stopGlass() {
+    if (!unmountGlass) return;
+    unmountGlass();
+    unmountGlass = null;
   }
 
-  function notifyOpticsLayoutChanged(invalidate = false) {
-    if (!GLG) return;
-    if (invalidate && typeof GLG.invalidateBackdrop === "function") {
-      GLG.invalidateBackdrop(false);
-    }
-    if (typeof GLG.getOpticalEngine === "function") {
-      try {
-        GLG.getOpticalEngine().requestRender();
-      } catch (_) {}
-    }
+  /** The mounted component on an element, or null when the engine is not running. */
+  function glassOn(id) {
+    return unmountGlass ? GLG.getGlassInstance(document.getElementById(id)) : null;
   }
 
-  function suspendGlgOptics() {
-    if (modeTabsInstance && typeof modeTabsInstance.destroy === "function") {
-      try { modeTabsInstance.destroy(); } catch (_) {}
-      modeTabsInstance = null;
+  function setButton(id, label, disabled) {
+    const btn = document.getElementById(id);
+    const glass = glassOn(id);
+    if (glass) {
+      glass.setLabel(label);
+      glass.setDisabled(disabled);
+    } else {
+      btn.textContent = label;
+      btn.disabled = disabled;
     }
-    if (launchBtnInstance && typeof launchBtnInstance.destroy === "function") {
-      try { launchBtnInstance.destroy(); } catch (_) {}
-      launchBtnInstance = null;
-    }
-    if (resetBtnInstance && typeof resetBtnInstance.destroy === "function") {
-      try { resetBtnInstance.destroy(); } catch (_) {}
-      resetBtnInstance = null;
-    }
-    glgControlsMounted = false;
-    if (GLG && typeof GLG.getOpticalEngine === "function") {
-      try { GLG.getOpticalEngine().destroy(); } catch (_) {}
-    }
+    // The engine (98f00e8) swaps lens and matte disabled styling only when an ancestor changes,
+    // so without this a disabled button would keep its colored lens behind unreadable text.
+    btn.parentElement.classList.toggle("has-disabled-action", disabled);
   }
 
-  function destroyGlgAll() {
-    suspendGlgOptics();
-    if (cleanupGlgEngine) {
-      try { cleanupGlgEngine(); } catch (_) {}
-      cleanupGlgEngine = null;
-    }
-  }
-
-  window.addEventListener("pagehide", destroyGlgAll);
+  window.addEventListener("pagehide", stopGlass);
 
   // ── MCP Apps JSON-RPC 2.0 bridge (SEP-1865 / 2026-01-26) ──
   let nextRpcId = 1;
@@ -1378,14 +1321,10 @@
   function applyHostContext(raw) {
     if (!raw || typeof raw !== "object") return;
     const ctx = raw.hostContext && typeof raw.hostContext === "object" ? raw.hostContext : raw;
-    let themeChanged = false;
-    let opticsVarChanged = false;
 
     if (ctx.theme === "dark" || ctx.theme === "light") {
-      const prev = document.documentElement.getAttribute("data-theme");
-      if (prev !== ctx.theme) {
+      if (document.documentElement.getAttribute("data-theme") !== ctx.theme) {
         document.documentElement.setAttribute("data-theme", ctx.theme);
-        themeChanged = true;
       }
     }
 
@@ -1396,17 +1335,9 @@
         if (typeof v === "string" && k.startsWith("--")) {
           if (rootStyle.getPropertyValue(k) !== v) {
             rootStyle.setProperty(k, v);
-            if (k.startsWith("--md-sys-color-") || k === "--font-sans") {
-              opticsVarChanged = true;
-            }
           }
         }
       }
-    }
-
-    if ((themeChanged || opticsVarChanged) && glgControlsMounted && GLG && typeof GLG.invalidateBackdrop === "function") {
-      // Debounce so a simultaneous data-theme MutationObserver callback coalesces into one capture.
-      GLG.invalidateBackdrop(false);
     }
   }
 
@@ -1460,9 +1391,6 @@
   let lastResetDisabled = null;
   let lastLaunchLabel = "";
   let lastLaunchDisabled = null;
-  let lastValidationKey = null;
-  let lastTabooHidden = null;
-  let lastFallbackVisible = null;
   let lastAnnouncedMessage = "";
 
   // ── Catalog & selection helpers ──
@@ -1645,8 +1573,9 @@
   function syncModeTabs(immediate) {
     const tabsEl = document.getElementById("mode-tabs");
     if (!tabsEl) return;
-    if (modeTabsInstance && typeof modeTabsInstance.select === "function") {
-      modeTabsInstance.select(state.entropyLevel, { immediate: Boolean(immediate), silent: true });
+    const glassTabs = glassOn("mode-tabs");
+    if (glassTabs) {
+      glassTabs.select(state.entropyLevel, { immediate: Boolean(immediate), silent: true });
     } else {
       const tabs = tabsEl.querySelectorAll('[role="tab"]');
       tabs.forEach((t) => {
@@ -1940,9 +1869,6 @@
     lastRenderedFilterKey = "";
     lastStrategyKey = "";
     lastPillsKey = null;
-    lastValidationKey = null;
-    lastTabooHidden = null;
-    lastFallbackVisible = null;
   }
 
   function buildCatalogGridIfNeeded() {
@@ -2190,14 +2116,14 @@
 
   function updateRosterPills() {
     const key = state.ideators.map((s) => s.id).join(",");
-    if (key === lastPillsKey) return false;
+    if (key === lastPillsKey) return;
     lastPillsKey = key;
 
     const row = document.getElementById("roster-pills-row");
     row.innerHTML = "";
     if (state.ideators.length === 0) {
       row.hidden = true;
-      return true;
+      return;
     }
     row.hidden = false;
 
@@ -2233,12 +2159,11 @@
       pill.appendChild(rmBtn);
       row.appendChild(pill);
     });
-    return true;
   }
 
   function updateStrategyPanel() {
     const key = `${state.entropyLevel}|${state.ideators.length}|${state.customRoster ? 1 : 0}`;
-    if (key === lastStrategyKey) return false;
+    if (key === lastStrategyKey) return;
     lastStrategyKey = key;
     const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
     const n = state.ideators.length;
@@ -2284,7 +2209,6 @@
 
     // Plain-language explanation
     document.getElementById("strategy-desc").textContent = cfg.description;
-    return true;
   }
 
   function updateUI(justHydrated) {
@@ -2308,7 +2232,7 @@
       viewEmpty.hidden = false;
       viewLaunched.hidden = true;
       viewSelector.hidden = true;
-      if (glgControlsMounted) suspendGlgOptics();
+      stopGlass();
       reportSize();
       return;
     }
@@ -2330,8 +2254,7 @@
       document.getElementById("launched-sub").textContent = escInfo
         ? `${data.topic} · ${cfg.label} · @escalator: ${escInfo.variant.displayName}`
         : `${data.topic} · ${cfg.label}`;
-      // Release WebGL2 context, canvas, snapshotter, and observers while collapsed in chat history.
-      suspendGlgOptics();
+      stopGlass();
       reportSize();
       return;
     }
@@ -2342,15 +2265,7 @@
     viewLaunched.hidden = true;
     viewSelector.hidden = false;
 
-    const justMounted = !glgControlsMounted;
-    if (justMounted) {
-      initGlgEngineOnce();
-      mountGlgControlsOnce();
-      lastResetLabel = "";
-      lastResetDisabled = null;
-      lastLaunchLabel = "";
-      lastLaunchDisabled = null;
-    }
+    startGlass();
 
     // Header
     const topicEl = document.getElementById("topic-line");
@@ -2367,7 +2282,7 @@
     }
 
     // Strategy panel
-    let layoutChanged = updateStrategyPanel();
+    updateStrategyPanel();
 
     // Reset-to-mode-default button
     const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
@@ -2378,27 +2293,18 @@
     if (resetLabel !== lastResetLabel || resetDisabled !== lastResetDisabled) {
       lastResetLabel = resetLabel;
       lastResetDisabled = resetDisabled;
-      if (resetBtnInstance && typeof resetBtnInstance.setLabel === "function") {
-        resetBtnInstance.setLabel(resetLabel);
-        resetBtnInstance.setDisabled(resetDisabled);
-      } else {
-        resetBtn.textContent = resetLabel;
-        resetBtn.disabled = resetDisabled;
-      }
+      setButton("btn-reset-mode", resetLabel, resetDisabled);
       resetBtn.title = state.customRoster
         ? `Restore ${cfg.label} mode default (${modeDefaultCount} ideators) without changing thinking levels`
         : `Already using ${cfg.label} mode default (${modeDefaultCount} ideators)`;
-      layoutChanged = true;
     }
 
     // Clear button disabled if already 0 seats
     document.getElementById("btn-clear").disabled = state.ideators.length === 0;
 
     // Family filter & catalog cards
-    const prevFilterKey = lastRenderedFilterKey;
     updateFamilyFilterBar();
     buildCatalogGridIfNeeded();
-    if (lastRenderedFilterKey !== prevFilterKey) layoutChanged = true;
     updateCardsInPlace();
 
     // Sync escalator select value & taboo input visibility (hidden in Quick)
@@ -2407,23 +2313,13 @@
       escSelect.value = state.escalatorId;
     }
     const tabooInput = document.getElementById("taboo-input");
-    const tabooHidden = state.entropyLevel === "quick";
-    if (tabooHidden !== lastTabooHidden) {
-      lastTabooHidden = tabooHidden;
-      tabooInput.hidden = tabooHidden;
-      layoutChanged = true;
-    }
+    tabooInput.hidden = state.entropyLevel === "quick";
 
     // Roster seat pills
-    if (updateRosterPills()) layoutChanged = true;
+    updateRosterPills();
 
     // Validation banner for modes with minSeats > 1 (Quick: 3, Max: 2)
     const underMinSeats = state.ideators.length > 0 && state.ideators.length < cfg.minSeats;
-    const validationKey = underMinSeats ? `${state.entropyLevel}|${state.ideators.length}` : "";
-    if (validationKey !== lastValidationKey) {
-      lastValidationKey = validationKey;
-      layoutChanged = true;
-    }
     const valBanner = document.getElementById("validation-banner");
     valBanner.hidden = !underMinSeats;
     if (underMinSeats) {
@@ -2476,7 +2372,6 @@
     if (footerStatus.textContent !== statusMsg) footerStatus.textContent = statusMsg;
 
     // Launch CTA
-    const launchBtn = document.getElementById("btn-launch");
     const launchLabel = state.sending
       ? "Launching…"
       : `Launch swarm (${state.ideators.length} + 1)`;
@@ -2484,26 +2379,12 @@
     if (launchLabel !== lastLaunchLabel || launchDisabled !== lastLaunchDisabled) {
       lastLaunchLabel = launchLabel;
       lastLaunchDisabled = launchDisabled;
-      if (launchBtnInstance && typeof launchBtnInstance.setLabel === "function") {
-        launchBtnInstance.setLabel(launchLabel);
-        launchBtnInstance.setDisabled(launchDisabled);
-      } else {
-        launchBtn.textContent = launchLabel;
-        launchBtn.disabled = launchDisabled;
-      }
-      if (GLG && typeof GLG.getOpticalTier === "function" && GLG.getOpticalTier() === "webgl2") {
-        launchBtn.setAttribute("data-glg-webgl-active", launchDisabled ? "false" : "true");
-      }
-      layoutChanged = true;
+      setButton("btn-launch", launchLabel, launchDisabled);
     }
 
     // Fallback command box
     const fallbackBox = document.getElementById("fallback-box");
     const fallbackVisible = Boolean(state.fallbackCommand);
-    if (fallbackVisible !== lastFallbackVisible) {
-      lastFallbackVisible = fallbackVisible;
-      layoutChanged = true;
-    }
     if (fallbackVisible) {
       fallbackBox.hidden = false;
       document.getElementById("fallback-pre").textContent = state.fallbackCommand;
@@ -2515,14 +2396,12 @@
     }
 
     // Ensure travelling glass lens aligns once selector becomes visible.
-    if (wasHidden || justHydrated || justMounted) {
+    if (wasHidden || justHydrated) {
       requestAnimationFrame(() => {
         syncModeTabs(true);
-        notifyOpticsLayoutChanged(false);
         reportSize();
       });
-    } else if (layoutChanged) {
-      notifyOpticsLayoutChanged(false);
+    } else {
       reportSize();
     }
   }
@@ -2565,9 +2444,9 @@
       }
     });
 
-    // Fallback interaction if GlassTabs bundle wasn't injected
+    // Fallback interaction if the glass bundle wasn't injected
     modeTabsEl.addEventListener("click", (e) => {
-      if (modeTabsInstance) return;
+      if (glassOn("mode-tabs")) return;
       const tab = e.target.closest('[role="tab"]');
       if (tab && tab.dataset.value) {
         setMode(tab.dataset.value, { fromTabsEvent: false });
@@ -2575,7 +2454,7 @@
     });
 
     modeTabsEl.addEventListener("keydown", (e) => {
-      if (modeTabsInstance) return;
+      if (glassOn("mode-tabs")) return;
       const tabs = Array.from(modeTabsEl.querySelectorAll('[role="tab"]'));
       const idx = tabs.indexOf(document.activeElement);
       if (idx === -1) return;
@@ -2662,7 +2541,7 @@
       if (msg.method === "ping") {
         postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
       } else if (msg.method === "ui/resource-teardown") {
-        destroyGlgAll();
+        stopGlass();
         postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
       }
       return;
@@ -2685,7 +2564,6 @@
   });
 
   async function init() {
-    initGlgEngineOnce();
     bindStaticListeners();
     try {
       const res = await rpcRequest("ui/initialize", {

@@ -1,0 +1,2007 @@
+/* ==========================================================================
+   Google Liquid Glass (GLG) — Phase 2B: Inputs & Controls Stylesheet
+   6 Verbs · 7 Components:
+     1. Flip          — GlassSwitch   (.glg-switch)
+     2. Tick          — GlassCheckbox (.glg-checkbox)
+     3. Slide         — GlassSlider   (.glg-slider)
+     4. Slide / Count — GlassCounter  (.glg-counter)
+     5. Type          — GlassInput    (.glg-input-field)
+     6. Search        — GlassSearch   (.glg-search-root)
+     7. Roll          — GlassDateReel (.glg-date-reel)
+
+   Built on Material 3 Expressive tokens (../tokens.css) + Optical Glass.
+   Zero dependencies · Light & Dark · WCAG AA >= 4.5:1 · Fluid by default.
+   ========================================================================== */
+
+/* ── Shared Input Control Helpers ── */
+.glg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.glg-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   1. GlassSwitch (Verb: Flip)
+   Binary switch with clear magnifying refractive glass lens knob
+   ========================================================================== */
+.glg-switch {
+  --glg-switch-w: 56px;
+  --glg-switch-h: 32px;
+  --glg-switch-pad: 4px;
+  --glg-switch-progress: 0;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glg-switch[data-disabled='true'] {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-switch-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: var(--glg-switch-w);
+  height: var(--glg-switch-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: var(--glg-shape-full);
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.glg-switch-control:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 3px;
+}
+
+.glg-switch[data-disabled='true'] .glg-switch-control {
+  cursor: not-allowed;
+}
+
+/* Tonal pill track */
+.glg-switch-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 2px solid var(--md-sys-color-outline);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition:
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    box-shadow var(--glg-dur-effects-default) var(--glg-spring-effects-default);
+}
+
+.glg-switch[data-checked='true'] .glg-switch-track {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    0 2px 8px color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+}
+
+.glg-switch[data-dragging='true'] .glg-switch-track {
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-primary) calc(var(--glg-switch-progress, 0) * 100%),
+    var(--md-sys-color-surface-container-highest)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--md-sys-color-primary) calc(var(--glg-switch-progress, 0) * 100%),
+    var(--md-sys-color-outline)
+  );
+}
+
+/* M3 hover state halo around the lens knob */
+.glg-switch-control::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-on-surface);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(calc(var(--glg-knob-x, 4px) - 8px), -50%);
+  transition: opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-switch[data-checked='true'] .glg-switch-control::before {
+  background: var(--md-sys-color-primary);
+}
+
+.glg-switch:not([data-disabled='true']) .glg-switch-control:hover::before {
+  opacity: var(--md-sys-state-hover);
+}
+
+.glg-switch:not([data-disabled='true']) .glg-switch-control:focus-visible::before {
+  opacity: var(--md-sys-state-focus);
+}
+
+/* Magnifying clear refractive glass lens knob */
+.glg-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--glg-shape-full);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, #ffffff) 0%,
+    color-mix(in srgb, var(--md-sys-color-surface-container-high) 86%, #ffffff) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 65%, rgba(255, 255, 255, 0.8));
+  color: var(--md-sys-color-on-surface-variant);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.14),
+    0 2px 5px rgba(15, 23, 42, 0.2);
+  transform: translate3d(var(--glg-knob-x, 6px), -50%, 0)
+    scale(var(--glg-knob-sx, 1), var(--glg-knob-sy, 1));
+  will-change: transform, width, height;
+  transition:
+    width var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    height var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    background var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    box-shadow var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-switch[data-checked='true'] .glg-switch-knob {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(236, 244, 255, 0.88) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.9);
+  color: var(--md-sys-color-primary);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1px 1.5px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent),
+    0 3px 10px rgba(11, 21, 38, 0.24);
+}
+
+/* Pressed / Dragging: clear optical magnifying droplet lens swells & refracts track */
+.glg-switch[data-pressed='true'] .glg-switch-knob,
+.glg-switch[data-dragging='true'] .glg-switch-knob {
+  width: 34px;
+  height: 28px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.16) 52%,
+    rgba(218, 234, 255, 0.34) 100%
+  );
+  backdrop-filter: blur(2px) saturate(210%) brightness(1.08) contrast(1.06);
+  -webkit-backdrop-filter: blur(2px) saturate(210%) brightness(1.08) contrast(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 3px color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent),
+    inset 0 0 8px rgba(255, 255, 255, 0.32),
+    0 5px 16px rgba(11, 21, 38, 0.22);
+}
+
+:root[data-theme='dark'] .glg-switch[data-checked='true'] .glg-switch-knob {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--md-sys-color-on-primary) 92%, #ffffff 8%) 0%,
+    var(--md-sys-color-on-primary) 100%
+  );
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, rgba(255, 255, 255, 0.4));
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-theme='dark'] .glg-switch[data-pressed='true'] .glg-switch-knob,
+:root[data-theme='dark'] .glg-switch[data-dragging='true'] .glg-switch-knob {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(168, 199, 250, 0.12) 55%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.48);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .glg-switch[data-checked='true'] .glg-switch-knob {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--md-sys-color-on-primary) 92%, #ffffff 8%) 0%,
+      var(--md-sys-color-on-primary) 100%
+    );
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, rgba(255, 255, 255, 0.4));
+    color: var(--md-sys-color-primary);
+  }
+  :root:not([data-theme='light']) .glg-switch[data-pressed='true'] .glg-switch-knob,
+  :root:not([data-theme='light']) .glg-switch[data-dragging='true'] .glg-switch-knob {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(168, 199, 250, 0.12) 55%,
+      rgba(255, 255, 255, 0.22) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.48);
+  }
+}
+
+.glg-switch-knob-icon {
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-switch[data-checked='true'][data-show-icon='true'] .glg-switch-knob-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.glg-switch[data-dragging='true'] .glg-switch-knob-icon,
+.glg-switch[data-pressed='true'] .glg-switch-knob-icon {
+  opacity: 0.45;
+}
+
+.glg-switch[data-disabled='true'] .glg-switch-track {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 18%, transparent);
+  box-shadow: none;
+}
+
+.glg-switch[data-disabled='true'] .glg-switch-knob {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.glg-switch-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.glg-switch[data-disabled='true'] .glg-switch-label-group {
+  cursor: not-allowed;
+}
+
+.glg-switch-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.glg-switch-desc {
+  font-size: 0.8125rem;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
+}
+
+.glg-switch[data-disabled='true'] .glg-switch-desc {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+/* ==========================================================================
+   2. GlassCheckbox (Verb: Tick)
+   Morphing rounded-square with animated SVG checkmark & refractive press bloom
+   ========================================================================== */
+.glg-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glg-checkbox[data-disabled='true'] {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-checkbox-control {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -10px -8px -10px -10px;
+  border-radius: var(--glg-shape-full);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.glg-checkbox-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 3;
+}
+
+/* Circular Material 3 state layer halo */
+.glg-checkbox-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-on-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-checkbox[data-checked='true'] .glg-checkbox-halo,
+.glg-checkbox[data-indeterminate='true'] .glg-checkbox-halo {
+  background: var(--md-sys-color-primary);
+}
+
+.glg-checkbox:not([data-disabled='true']):hover .glg-checkbox-halo {
+  opacity: var(--md-sys-state-hover);
+}
+
+.glg-checkbox:not([data-disabled='true']) .glg-checkbox-input:focus-visible ~ .glg-checkbox-halo {
+  opacity: var(--md-sys-state-focus);
+}
+
+.glg-checkbox:not([data-disabled='true']):active .glg-checkbox-halo {
+  opacity: var(--md-sys-state-pressed);
+}
+
+/* 20px morphing optical checkbox box */
+.glg-checkbox-box {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 2px solid var(--md-sys-color-on-surface-variant);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, transparent);
+  backdrop-filter: blur(8px) saturate(145%);
+  -webkit-backdrop-filter: blur(8px) saturate(145%);
+  box-shadow: inset 0 1px 0.5px var(--glg-glass-rim-top);
+  transition:
+    border-radius var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    box-shadow var(--glg-dur-effects-default) var(--glg-spring-effects-default);
+}
+
+/* Preserve crisp M3 checkbox border & checked fill even under Tier 1 WebGL2 */
+:root[data-glg-tier='webgl2'] .glg-checkbox-box::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+}
+
+:root[data-glg-tier='webgl2'] .glg-checkbox[data-checked='true'] .glg-checkbox-box::after,
+:root[data-glg-tier='webgl2'] .glg-checkbox[data-indeterminate='true'] .glg-checkbox-box::after {
+  border-color: var(--md-sys-color-primary);
+}
+
+.glg-checkbox-input:focus-visible ~ .glg-checkbox-box {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 3px;
+}
+
+/* Expressive squircle morph on press */
+.glg-checkbox:not([data-disabled='true']):active .glg-checkbox-box,
+.glg-checkbox[data-pressed='true'] .glg-checkbox-box {
+  border-radius: var(--glg-shape-sm);
+  transform: scale(0.88);
+}
+
+.glg-checkbox[data-checked='true'] .glg-checkbox-box,
+.glg-checkbox[data-indeterminate='true'] .glg-checkbox-box {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--md-sys-color-primary) 92%, #ffffff 8%) 0%,
+    var(--md-sys-color-primary) 100%
+  );
+  border-color: var(--md-sys-color-primary);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
+    0 2px 8px color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+}
+
+/* Refractive bloom pulse animation on toggle */
+.glg-checkbox[data-bloom='true'] .glg-checkbox-box {
+  animation: glg-checkbox-pop 340ms var(--glg-spring-spatial-fast);
+}
+
+@keyframes glg-checkbox-pop {
+  0%   { transform: scale(0.84); border-radius: 8px; }
+  45%  { transform: scale(1.1);  border-radius: 6px; }
+  100% { transform: scale(1);    border-radius: 5px; }
+}
+
+.glg-checkbox[data-disabled='true'] .glg-checkbox-box {
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+
+.glg-checkbox[data-disabled='true'][data-checked='true'] .glg-checkbox-box,
+.glg-checkbox[data-disabled='true'][data-indeterminate='true'] .glg-checkbox-box {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  border-color: transparent;
+}
+
+/* Animated SVG checkmark & indeterminate dash */
+.glg-checkbox-svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--md-sys-color-on-primary);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.glg-checkbox-check {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 240ms var(--glg-spring-effects-default),
+    opacity 120ms ease;
+}
+
+.glg-checkbox[data-checked='true']:not([data-indeterminate='true']) .glg-checkbox-check {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.glg-checkbox-indet {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 180ms var(--glg-spring-effects-fast),
+    opacity 100ms ease;
+}
+
+.glg-checkbox[data-indeterminate='true'] .glg-checkbox-indet {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.glg-checkbox-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.glg-checkbox-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.glg-checkbox-desc {
+  font-size: 0.8125rem;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
+}
+
+.glg-checkbox[data-disabled='true'] .glg-checkbox-desc {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+/* ==========================================================================
+   3. GlassSlider (Verb: Slide)
+   Continuous/stepped range slider with magnifying clear glass lens thumb
+   ========================================================================== */
+.glg-slider {
+  --glg-slider-percent: 50%;
+  --glg-slider-tilt: 0deg;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glg-slider[data-disabled='true'] {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-slider-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.glg-slider-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-label {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-slider-value {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-primary);
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-value {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-slider-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-control {
+  cursor: not-allowed;
+}
+
+/* M3 Expressive tonal track */
+.glg-slider-track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-secondary-container);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-track {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  box-shadow: none;
+}
+
+.glg-slider-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--glg-slider-percent);
+  border-radius: var(--glg-shape-full);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--md-sys-color-primary) 92%, #ffffff 8%) 0%,
+    var(--md-sys-color-primary) 100%
+  );
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-fill {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  box-shadow: none;
+}
+
+/* Optional stepped tick dots */
+.glg-slider-ticks {
+  position: absolute;
+  inset: 0 6px;
+  pointer-events: none;
+}
+
+.glg-slider-tick {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 42%, transparent);
+}
+
+.glg-slider-tick[data-active='true'] {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) 62%, transparent);
+}
+
+/* Magnifying clear glass lens thumb */
+.glg-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--glg-slider-percent);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  border-radius: var(--glg-shape-full);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(240, 246, 255, 0.68) 100%
+  );
+  backdrop-filter: blur(8px) saturate(180%);
+  -webkit-backdrop-filter: blur(8px) saturate(180%);
+  border: 1.5px solid color-mix(in srgb, var(--md-sys-color-primary) 32%, rgba(255, 255, 255, 0.92));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 2px color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent),
+    0 3px 10px rgba(11, 21, 38, 0.18),
+    0 1px 3px rgba(11, 21, 38, 0.12);
+  translate: -50% -50%;
+  transform: scale(var(--glg-thumb-sx, 1), var(--glg-thumb-sy, 1));
+  cursor: grab;
+  will-change: transform, width, height, left;
+  transition:
+    width var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    height var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    background var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    box-shadow var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-slider-thumb:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 3px;
+}
+
+.glg-slider-thumb-core {
+  width: 4px;
+  height: 12px;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-primary);
+  transition:
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-slider:not([data-disabled='true']) .glg-slider-thumb:hover {
+  width: 32px;
+  height: 26px;
+}
+
+/* Dragging: swells into ultra-clear magnifying glass capsule refracting the track */
+.glg-slider[data-dragging='true'] .glg-slider-thumb {
+  width: 44px;
+  height: 32px;
+  cursor: grabbing;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.12) 52%,
+    rgba(218, 234, 255, 0.3) 100%
+  );
+  backdrop-filter: blur(1.5px) saturate(225%) brightness(1.08) contrast(1.08);
+  -webkit-backdrop-filter: blur(1.5px) saturate(225%) brightness(1.08) contrast(1.08);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 3px color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent),
+    inset 0 0 10px rgba(255, 255, 255, 0.28),
+    0 8px 22px rgba(11, 21, 38, 0.22);
+}
+
+.glg-slider[data-dragging='true'] .glg-slider-thumb-core {
+  opacity: 0.28;
+  transform: scaleY(0.75);
+}
+
+:root[data-theme='dark'] .glg-slider-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(44, 53, 69, 0.88) 0%,
+    rgba(24, 30, 40, 0.78) 100%
+  );
+  border-color: rgba(168, 199, 250, 0.42);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='dark'] .glg-slider[data-dragging='true'] .glg-slider-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(168, 199, 250, 0.08) 54%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.52);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .glg-slider-thumb {
+    background: linear-gradient(
+      180deg,
+      rgba(44, 53, 69, 0.88) 0%,
+      rgba(24, 30, 40, 0.78) 100%
+    );
+    border-color: rgba(168, 199, 250, 0.42);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+      inset 0 -1.5px 2px rgba(0, 0, 0, 0.4),
+      0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  :root:not([data-theme='light']) .glg-slider[data-dragging='true'] .glg-slider-thumb {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(168, 199, 250, 0.08) 54%,
+      rgba(255, 255, 255, 0.2) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.52);
+  }
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-thumb {
+  cursor: not-allowed;
+  background: var(--md-sys-color-surface-container-high);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 24%, transparent);
+  box-shadow: none;
+}
+
+.glg-slider[data-disabled='true'] .glg-slider-thumb-core {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+/* Floating Value Bubble above lens thumb */
+.glg-slider-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: var(--glg-shape-full);
+  background: color-mix(in srgb, var(--md-sys-color-inverse-surface) 92%, transparent);
+  color: var(--md-sys-color-inverse-on-surface);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--glg-shadow-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px) scale(0.68) rotate(var(--glg-slider-tilt));
+  transform-origin: bottom center;
+  transition:
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-slider[data-dragging='true'] .glg-slider-bubble,
+.glg-slider:not([data-disabled='true']) .glg-slider-thumb:focus-visible .glg-slider-bubble,
+.glg-slider:not([data-disabled='true']) .glg-slider-thumb:hover .glg-slider-bubble {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1) rotate(var(--glg-slider-tilt));
+}
+
+/* ==========================================================================
+   4. GlassCounter (Verb: Slide / Count)
+   Stepped numeric stepper with < 6px cohesive glass buttons & rolling digits
+   ========================================================================== */
+.glg-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+  user-select: none;
+}
+
+.glg-counter[data-disabled='true'] {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-counter-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* Cohesion group with < 6px gap (4px) so glass buttons optically couple/melt */
+.glg-counter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--glg-glass-border);
+  box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.05);
+  transition: transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-counter[data-bounce='min'] .glg-counter-group {
+  animation: glg-counter-bounce-min 320ms var(--glg-spring-spatial-fast);
+}
+
+.glg-counter[data-bounce='max'] .glg-counter-group {
+  animation: glg-counter-bounce-max 320ms var(--glg-spring-spatial-fast);
+}
+
+@keyframes glg-counter-bounce-min {
+  0%   { transform: translateX(0); }
+  30%  { transform: translateX(-5px) scaleX(0.98); }
+  70%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes glg-counter-bounce-max {
+  0%   { transform: translateX(0); }
+  30%  { transform: translateX(5px) scaleX(0.98); }
+  70%  { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+.glg-counter-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--glg-shape-full);
+  border: 1px solid var(--glg-glass-border);
+  background: var(--glg-glass-clear-bg);
+  color: var(--md-sys-color-on-surface);
+  backdrop-filter: blur(var(--glg-blur-control)) saturate(var(--glg-saturate-control));
+  -webkit-backdrop-filter: blur(var(--glg-blur-control)) saturate(var(--glg-saturate-control));
+  box-shadow:
+    inset 0 1px 0.5px var(--glg-glass-rim-top),
+    inset 0 -1px 0.5px var(--glg-glass-rim-bottom),
+    var(--glg-shadow-1);
+  cursor: pointer;
+  transition:
+    border-radius var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-counter-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-counter-btn:hover:not([aria-disabled='true'])::before {
+  opacity: var(--md-sys-state-hover);
+}
+
+.glg-counter-btn:active:not([aria-disabled='true']) {
+  border-radius: var(--glg-shape-md);
+  transform: scale(0.92);
+}
+
+.glg-counter-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.glg-counter-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.glg-counter-btn .material-symbols-rounded {
+  font-size: 20px;
+}
+
+/* Rolling tabular-nums readout */
+.glg-counter-readout {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 52px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--glg-shape-full);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 74%, transparent);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  cursor: default;
+}
+
+.glg-counter-readout:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.glg-counter[data-disabled='true'] .glg-counter-readout {
+  background: transparent;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.glg-counter-track {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2ch;
+  height: 24px;
+  overflow: hidden;
+}
+
+.glg-counter-digit {
+  grid-area: 1 / 1;
+  display: inline-block;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.glg-counter-digit--enter-up {
+  animation: glg-roll-in-up 240ms var(--glg-spring-spatial-fast) forwards;
+}
+.glg-counter-digit--exit-up {
+  animation: glg-roll-out-up 200ms var(--glg-spring-effects-fast) forwards;
+}
+.glg-counter-digit--enter-down {
+  animation: glg-roll-in-down 240ms var(--glg-spring-spatial-fast) forwards;
+}
+.glg-counter-digit--exit-down {
+  animation: glg-roll-out-down 200ms var(--glg-spring-effects-fast) forwards;
+}
+
+@keyframes glg-roll-in-up {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes glg-roll-out-up {
+  from { transform: translateY(0);     opacity: 1; }
+  to   { transform: translateY(-100%); opacity: 0; }
+}
+@keyframes glg-roll-in-down {
+  from { transform: translateY(-100%); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes glg-roll-out-down {
+  from { transform: translateY(0);    opacity: 1; }
+  to   { transform: translateY(100%); opacity: 0; }
+}
+
+.glg-counter-unit {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ==========================================================================
+   5. GlassInput (Verb: Type)
+   M3 Outlined / Filled-Tonal Text Field (48px-56px) + budding droplet clear
+   ========================================================================== */
+.glg-input-field {
+  --glg-input-height: var(--glg-row-xl);
+  --glg-input-bg: var(--md-sys-color-surface-container-lowest);
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+}
+
+.glg-input-field--md {
+  --glg-input-height: var(--glg-row-lg);
+}
+
+.glg-input-field--lg {
+  --glg-input-height: var(--glg-row-xl);
+}
+
+.glg-input-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--glg-input-height);
+  padding: 0 12px 0 16px;
+  border-radius: var(--glg-shape-md);
+  background: var(--glg-input-bg);
+  border: 1px solid var(--md-sys-color-outline);
+  transition:
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    box-shadow var(--glg-dur-effects-default) var(--glg-spring-effects-default);
+}
+
+.glg-input-field--outlined .glg-input-shell:hover:not([data-disabled='true']) {
+  border-color: var(--md-sys-color-on-surface);
+}
+
+.glg-input-field--outlined[data-focused='true'] .glg-input-shell {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+}
+
+/* Filled Tonal variant */
+.glg-input-field--filled .glg-input-shell {
+  background: var(--md-sys-color-surface-container-highest);
+  border: 0;
+  border-radius: var(--glg-shape-md) var(--glg-shape-md) var(--glg-shape-xs) var(--glg-shape-xs);
+}
+
+.glg-input-field--filled .glg-input-shell:hover:not([data-disabled='true']) {
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container-highest) 92%,
+    var(--md-sys-color-on-surface) 8%
+  );
+}
+
+.glg-input-indicator {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+}
+
+.glg-input-field--filled .glg-input-indicator {
+  display: block;
+}
+
+.glg-input-indicator::after {
+  content: '';
+  position: absolute;
+  inset: -1px 0 0;
+  height: 2px;
+  background: var(--md-sys-color-primary);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-input-field--filled[data-focused='true'] .glg-input-indicator::after {
+  transform: scaleX(1);
+}
+
+/* Invalid / Error styling */
+.glg-input-field[data-invalid='true'] .glg-input-shell {
+  border-color: var(--md-sys-color-error);
+}
+
+.glg-input-field--outlined[data-invalid='true'][data-focused='true'] .glg-input-shell {
+  box-shadow: 0 0 0 1px var(--md-sys-color-error);
+}
+
+.glg-input-field--filled[data-invalid='true'] .glg-input-indicator,
+.glg-input-field--filled[data-invalid='true'] .glg-input-indicator::after {
+  background: var(--md-sys-color-error);
+}
+
+/* Disabled styling (M3 12% container / 38% ink) */
+.glg-input-field[data-disabled='true'] .glg-input-shell {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 18%, transparent);
+  cursor: not-allowed;
+}
+
+.glg-input-leading,
+.glg-input-trailing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.glg-input-field[data-invalid='true'] .glg-input-trailing {
+  color: var(--md-sys-color-error);
+}
+
+.glg-input-control-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--glg-input-height) - 2px);
+}
+
+.glg-input-el {
+  width: 100%;
+  min-width: 0;
+  padding: 16px 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--glg-font-sans);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  outline: none;
+  caret-color: var(--md-sys-color-primary);
+}
+
+.glg-input-field--outlined .glg-input-el {
+  padding: 12px 0;
+}
+
+.glg-input-field--md.glg-input-field--outlined .glg-input-el {
+  padding: 10px 0;
+}
+
+.glg-input-field[data-invalid='true'] .glg-input-el {
+  caret-color: var(--md-sys-color-error);
+}
+
+.glg-input-el:disabled {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  cursor: not-allowed;
+}
+
+.glg-input-el::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0;
+  transition: opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-input-field[data-focused='true'] .glg-input-el::placeholder,
+.glg-input-field[data-no-label='true'] .glg-input-el::placeholder {
+  opacity: 0.85;
+}
+
+/* Floating / Resting M3 Label */
+.glg-input-label {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    top var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+/* Outlined floated label sits cleanly in top notch */
+.glg-input-field--outlined[data-populated='true'] .glg-input-label,
+.glg-input-field--outlined[data-focused='true'] .glg-input-label {
+  top: 0;
+  padding: 0 5px;
+  margin-left: -5px;
+  border-radius: 4px;
+  background: var(--glg-input-bg);
+  transform: translateY(-50%) scale(0.75);
+  font-weight: 500;
+}
+
+/* Filled floated label tucks inside top of container */
+.glg-input-field--filled[data-populated='true'] .glg-input-label,
+.glg-input-field--filled[data-focused='true'] .glg-input-label {
+  top: 8px;
+  transform: translateY(0) scale(0.75);
+  font-weight: 500;
+}
+
+.glg-input-field[data-focused='true'] .glg-input-label {
+  color: var(--md-sys-color-primary);
+}
+
+.glg-input-field[data-invalid='true'] .glg-input-label {
+  color: var(--md-sys-color-error);
+}
+
+.glg-input-field[data-disabled='true'] .glg-input-label {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+/* Hidden trailing anchor for GlassInput SDF droplet clear budding */
+.glg-input-bud-anchor {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  border-radius: var(--glg-shape-full);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Droplet Clear Button — buds organically out of the trailing edge when non-empty */
+.glg-input-clear {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--glg-shape-full);
+  border: 1px solid var(--glg-glass-border);
+  background: var(--glg-glass-clear-bg);
+  color: var(--md-sys-color-on-surface-variant);
+  backdrop-filter: blur(10px) saturate(165%);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0.5px var(--glg-glass-rim-top),
+    var(--glg-shadow-1);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(8px) scale(0.35);
+  transition:
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-input-clear[data-visible='true'] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+.glg-input-clear:hover {
+  color: var(--md-sys-color-on-surface);
+  transform: scale(1.06);
+}
+
+.glg-input-clear:active {
+  transform: scale(0.9);
+}
+
+.glg-input-clear:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.glg-input-clear .material-symbols-rounded {
+  font-size: 16px;
+}
+
+/* Supporting helper / error text + char count */
+.glg-input-support {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  min-height: 18px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.glg-input-helper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.glg-input-field[data-invalid='true'] .glg-input-helper {
+  color: var(--md-sys-color-error);
+  font-weight: 500;
+}
+
+.glg-input-error-icon {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.glg-input-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+/* ==========================================================================
+   6. GlassSearch (Verb: Search)
+   56px elevated frosted glass search pill with budding layer droplets
+   ========================================================================== */
+.glg-search-root {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+}
+
+.glg-search-pill {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--glg-row-xl);
+  padding: 0 12px 0 18px;
+  border-radius: var(--glg-shape-full);
+  background: var(--glg-glass-bar-bg);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--glg-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glg-glass-rim-top),
+    var(--glg-shadow-2);
+  transition:
+    background-color var(--glg-dur-effects-default) var(--glg-spring-effects-default),
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    box-shadow var(--glg-dur-effects-default) var(--glg-spring-effects-default),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-search-root[data-open='true'] .glg-search-pill,
+.glg-search-pill:focus-within {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 92%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 52%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glg-glass-rim-top),
+    var(--glg-shadow-3),
+    0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+
+.glg-search-icon {
+  font-size: 22px;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+  transition: color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-search-root[data-open='true'] .glg-search-icon,
+.glg-search-pill:focus-within .glg-search-icon {
+  color: var(--md-sys-color-primary);
+}
+
+.glg-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--glg-font-sans);
+  font-size: 1rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.glg-search-input::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Remove native WebKit search cancel button so our droplet clear shines */
+.glg-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.glg-search-clear {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--glg-shape-full);
+  border: 1px solid var(--glg-glass-border);
+  background: var(--glg-glass-clear-bg);
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.4) translateX(6px);
+  transition:
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-search-clear[data-visible='true'] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1) translateX(0);
+}
+
+.glg-search-clear:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.glg-search-clear .material-symbols-rounded {
+  font-size: 18px;
+}
+
+/* Budding droplet layer (scope chips + quick results listbox) */
+.glg-search-layer {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 24px;
+  background: var(--glg-glass-overlay-bg);
+  backdrop-filter: blur(var(--glg-blur-overlay)) saturate(var(--glg-saturate-overlay));
+  -webkit-backdrop-filter: blur(var(--glg-blur-overlay)) saturate(var(--glg-saturate-overlay));
+  border: 1px solid var(--glg-glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glg-glass-rim-top),
+    var(--glg-shadow-overlay);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform-origin: top center;
+  transform: translateY(-12px) scale(0.95);
+  transition:
+    transform var(--glg-dur-spatial-default) var(--glg-spring-spatial-default),
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    visibility 0s linear var(--glg-dur-effects-fast);
+}
+
+.glg-search-root[data-open='true'] .glg-search-layer {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition:
+    transform var(--glg-dur-spatial-default) var(--glg-spring-spatial-default),
+    opacity var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    visibility 0s linear 0s;
+}
+
+/* Budding filter/scope droplet chips */
+.glg-search-scopes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--glg-glass-border);
+}
+
+.glg-search-scope-chip {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--glg-shape-full);
+  border: 1px solid var(--glg-glass-border);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 62%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--glg-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-radius var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast),
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    border-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast);
+}
+
+.glg-search-scope-chip:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.glg-search-scope-chip[aria-pressed='true'] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+  border-radius: var(--glg-shape-sm);
+}
+
+.glg-search-scope-chip:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.glg-search-scope-chip .material-symbols-rounded {
+  font-size: 16px;
+}
+
+/* Quick-result listbox */
+.glg-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 296px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glg-search-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--glg-shape-md);
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--glg-dur-effects-fast) var(--glg-spring-effects-fast),
+    transform var(--glg-dur-spatial-fast) var(--glg-spring-spatial-fast);
+}
+
+.glg-search-option:hover,
+.glg-search-option[aria-selected='true'] {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 72%, transparent);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.glg-search-option[aria-selected='true'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+}
+
+.glg-search-option-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--glg-shape-sm);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 75%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.glg-search-option[aria-selected='true'] .glg-search-option-icon {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.glg-search-option-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.glg-search-option-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.glg-search-option-sub {
+  font-size: 0.75rem;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.glg-search-mark {
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 82%, transparent);
+  color: var(--md-sys-color-on-primary-container);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.glg-search-option-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--glg-shape-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.glg-search-empty {
+  padding: 18px 14px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ==========================================================================
+   7. GlassDateReel (Verb: Roll)
+   Momentum scroll-wheel picker with central magnifying clear glass lens bar
+   ========================================================================== */
+.glg-date-reel {
+  --glg-reel-item-h: 40px;
+  --glg-reel-visible: 5;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  padding: 14px 12px 12px;
+  border-radius: 24px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-family: var(--glg-font-sans);
+  color: var(--md-sys-color-on-surface);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glg-reel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.glg-reel-title {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.glg-reel-readout {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-primary);
+}
+
+.glg-reel-viewport {
+  position: relative;
+  height: calc(var(--glg-reel-item-h) * var(--glg-reel-visible));
+  overflow: hidden;
+  border-radius: var(--glg-shape-lg);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--glg-glass-border);
+}
+
+/* Central magnifying clear glass lens bar spanning all columns */
+.glg-reel-lens {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  right: 6px;
+  height: calc(var(--glg-reel-item-h) + 2px);
+  transform: translateY(-50%);
+  z-index: 3;
+  pointer-events: none;
+  border-radius: var(--glg-shape-md);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 36%, transparent) 0%,
+    color-mix(in srgb, var(--md-sys-color-primary) 7%, transparent) 50%,
+    color-mix(in srgb, #ffffff 22%, transparent) 100%
+  );
+  backdrop-filter: blur(1px) saturate(165%) brightness(1.03);
+  -webkit-backdrop-filter: blur(1px) saturate(165%) brightness(1.03);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 24%, rgba(255, 255, 255, 0.78));
+  box-shadow:
+    inset 0 1.5px 1px var(--glg-glass-rim-top),
+    inset 0 -1.5px 1px color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent),
+    0 4px 16px rgba(11, 21, 38, 0.08);
+}
+
+:root[data-theme='dark'] .glg-reel-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  border-color: rgba(168, 199, 250, 0.34);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0.5px rgba(0, 0, 0, 0.36),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .glg-reel-lens {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.1) 0%,
+      color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent) 50%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+    border-color: rgba(168, 199, 250, 0.34);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+      inset 0 -1px 0.5px rgba(0, 0, 0, 0.36),
+      0 6px 18px rgba(0, 0, 0, 0.32);
+  }
+}
+
+/* Soft top/bottom cylindrical edge fades */
+.glg-reel-fade-top,
+.glg-reel-fade-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 54px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.glg-reel-fade-top {
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--md-sys-color-surface-container-lowest) 12%,
+    transparent 100%
+  );
+}
+
+.glg-reel-fade-bottom {
+  bottom: 0;
+  background: linear-gradient(
+    to top,
+    var(--md-sys-color-surface-container-lowest) 12%,
+    transparent 100%
+  );
+}
+
+.glg-reel-columns {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: 100%;
+  padding: 0 6px;
+}
+
+.glg-reel-col {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  cursor: ns-resize;
+  touch-action: none;
+  border-radius: var(--glg-shape-md);
+}
+
+.glg-reel-col:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+  z-index: 5;
+}
+
+.glg-reel-list {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 520px;
+}
+
+.glg-reel-item {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--glg-reel-item-h);
+  margin-top: calc(var(--glg-reel-item-h) * -0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+.glg-reel-item[aria-selected='true'] {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.glg-date-reel[data-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.glg-date-reel[data-disabled='true'] .glg-reel-col {
+  cursor: not-allowed;
+}
+
+.glg-date-reel[data-disabled='true'] .glg-reel-item {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+/* ==========================================================================
+   Accessibility Safeguards: Reduced Motion & Reduced Transparency
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .glg-switch-knob,
+  .glg-switch-track,
+  .glg-checkbox-box,
+  .glg-checkbox-check,
+  .glg-checkbox-indet,
+  .glg-slider-thumb,
+  .glg-slider-bubble,
+  .glg-counter-group,
+  .glg-counter-btn,
+  .glg-counter-digit,
+  .glg-input-label,
+  .glg-input-clear,
+  .glg-input-indicator::after,
+  .glg-search-pill,
+  .glg-search-clear,
+  .glg-search-layer,
+  .glg-search-scope-chip {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glg-switch-knob,
+  .glg-switch[data-pressed='true'] .glg-switch-knob,
+  .glg-switch[data-dragging='true'] .glg-switch-knob,
+  .glg-checkbox-box,
+  .glg-slider-thumb,
+  .glg-slider[data-dragging='true'] .glg-slider-thumb,
+  .glg-slider-bubble,
+  .glg-counter-btn,
+  .glg-input-clear,
+  .glg-search-pill,
+  .glg-search-clear,
+  .glg-search-layer,
+  .glg-reel-lens {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .glg-switch-knob,
+  .glg-switch[data-pressed='true'] .glg-switch-knob,
+  .glg-switch[data-dragging='true'] .glg-switch-knob,
+  .glg-slider-thumb,
+  .glg-slider[data-dragging='true'] .glg-slider-thumb {
+    background: var(--md-sys-color-surface-container-lowest) !important;
+    border-color: var(--md-sys-color-outline) !important;
+  }
+
+  .glg-counter-btn,
+  .glg-input-clear,
+  .glg-search-pill,
+  .glg-search-clear,
+  .glg-search-layer {
+    background: var(--md-sys-color-surface-container-high) !important;
+    border-color: var(--md-sys-color-outline-variant) !important;
+  }
+
+  .glg-slider-bubble {
+    background: var(--md-sys-color-inverse-surface) !important;
+  }
+
+  .glg-reel-lens {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent) !important;
+    border-color: var(--md-sys-color-primary) !important;
+  }
+}
+
+/* Explicit solid tier hook (mirrors prefers-reduced-transparency) */
+:root[data-glg-tier='solid'] .glg-switch-knob,
+:root[data-glg-tier='solid'] .glg-switch[data-pressed='true'] .glg-switch-knob,
+:root[data-glg-tier='solid'] .glg-switch[data-dragging='true'] .glg-switch-knob,
+:root[data-glg-tier='solid'] .glg-checkbox-box,
+:root[data-glg-tier='solid'] .glg-slider-thumb,
+:root[data-glg-tier='solid'] .glg-slider[data-dragging='true'] .glg-slider-thumb,
+:root[data-glg-tier='solid'] .glg-slider-bubble,
+:root[data-glg-tier='solid'] .glg-counter-btn,
+:root[data-glg-tier='solid'] .glg-input-clear,
+:root[data-glg-tier='solid'] .glg-search-pill,
+:root[data-glg-tier='solid'] .glg-search-clear,
+:root[data-glg-tier='solid'] .glg-search-layer,
+:root[data-glg-tier='solid'] .glg-reel-lens {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root[data-glg-tier='solid'] .glg-switch-knob,
+:root[data-glg-tier='solid'] .glg-slider-thumb {
+  background: var(--md-sys-color-surface-container-lowest) !important;
+  border-color: var(--md-sys-color-outline) !important;
+}
+
+:root[data-glg-tier='solid'] .glg-counter-btn,
+:root[data-glg-tier='solid'] .glg-input-clear,
+:root[data-glg-tier='solid'] .glg-search-pill,
+:root[data-glg-tier='solid'] .glg-search-clear,
+:root[data-glg-tier='solid'] .glg-search-layer {
+  background: var(--md-sys-color-surface-container-high) !important;
+  border-color: var(--md-sys-color-outline-variant) !important;
+}
+
+:root[data-glg-tier='solid'] .glg-reel-lens {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent) !important;
+  border-color: var(--md-sys-color-primary) !important;
+}
