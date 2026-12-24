@@ -146,12 +146,10 @@ class TestDrawEntropyCLI(unittest.TestCase):
             self.assertTrue(item.get("title"))
             self.assertTrue(item.get("directive"))
 
-    def test_default_workers_is_three(self) -> None:
+    def test_default_level_is_quick_and_workers_is_three(self) -> None:
         proc = self.run_cli(
             "--mode",
             "brainstorm",
-            "--lenses",
-            "economist,anthropologist,outlier",
             "--seed",
             "421337",
             "--json",
@@ -159,14 +157,49 @@ class TestDrawEntropyCLI(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["workers"], 3)
-        self.assertEqual(payload["level"], "high")
-        self.assertEqual(len(payload["seats"]), 3)
+        self.assertEqual(payload["level"], "quick")
+        self.assertEqual(payload["ideas_per_worker"], 1)
+        self.assertEqual(payload["extra_round_policy"], "dedup_only")
+        self.assertEqual(payload["max_dedup_retries"], 2)
+        self.assertEqual(payload["hybrids_per_worker"], 0)
+        self.assertFalse(payload["include_ambition_bounce"])
+        self.assertEqual(payload["cliche_traps"], [])
+        self.assertEqual(
+            payload["seats"],
+            [
+                {"seat": 1, "name": "ideator-1"},
+                {"seat": 2, "name": "ideator-2"},
+                {"seat": 3, "name": "ideator-3"},
+            ],
+        )
+
+        md_proc = self.run_cli("--mode", "brainstorm", "--seed", "421337")
+        self.assertEqual(md_proc.returncode, 0, md_proc.stderr)
+        self.assertIn("`dedup_only`", md_proc.stdout)
+        self.assertIn("Max dedup retries", md_proc.stdout)
+        self.assertNotIn("Default Cliché Traps", md_proc.stdout)
+        self.assertNotIn("Alien domain", md_proc.stdout)
+        self.assertNotIn("Directive", md_proc.stdout)
+
+    def test_quick_rejects_lenses(self) -> None:
+        proc = self.run_cli(
+            "--mode",
+            "brainstorm",
+            "--level",
+            "quick",
+            "--lenses",
+            "economist,anthropologist,outlier",
+            "--json",
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("Quick mode does not use cognitive lenses", proc.stderr)
 
     def test_mode_metadata_across_levels(self) -> None:
         expected = {
-            "balanced": {
-                "ideas_per_worker": 2,
-                "extra_round_policy": "none",
+            "quick": {
+                "ideas_per_worker": 1,
+                "extra_round_policy": "dedup_only",
+                "max_dedup_retries": 2,
                 "hybrids_per_worker": 0,
                 "include_ambition_bounce": False,
             },
@@ -185,32 +218,24 @@ class TestDrawEntropyCLI(unittest.TestCase):
         }
         for level, expected_meta in expected.items():
             with self.subTest(level=level):
-                proc = self.run_cli(
+                base_args = [
                     "--mode",
                     "brainstorm",
-                    "--lenses",
-                    "economist,anthropologist,outlier",
                     "--level",
                     level,
                     "--seed",
                     "421337",
-                    "--json",
-                )
+                ]
+                if level != "quick":
+                    base_args.extend(["--lenses", "economist,anthropologist,outlier"])
+
+                proc = self.run_cli(*base_args, "--json")
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 payload = json.loads(proc.stdout)
                 for key, value in expected_meta.items():
                     self.assertEqual(payload.get(key), value, f"{level}: {key}")
 
-                md_proc = self.run_cli(
-                    "--mode",
-                    "brainstorm",
-                    "--lenses",
-                    "economist,anthropologist,outlier",
-                    "--level",
-                    level,
-                    "--seed",
-                    "421337",
-                )
+                md_proc = self.run_cli(*base_args)
                 self.assertEqual(md_proc.returncode, 0, md_proc.stderr)
                 self.assertIn(expected_meta["extra_round_policy"], md_proc.stdout)
 
@@ -238,8 +263,11 @@ class TestDrawEntropyCLI(unittest.TestCase):
         self.assertEqual(payload["workers"], 5)
         self.assertEqual(len(payload["seats"]), 5)
         self.assertEqual([seat["name"] for seat in payload["seats"]], lens_ids)
+        self.assertEqual(len(payload["cliche_traps"]), 8)
         for seat in payload["seats"]:
             self.assertEqual(len(seat["alien_domains"]), 2)
+            self.assertIn("radical_constraint", seat)
+            self.assertIn("oblique_provocation", seat)
             self.assertIn("horizon", seat)
 
     def test_brainstorm_repeatable_seed_and_deterministic_draw_regression(self) -> None:
@@ -270,23 +298,21 @@ class TestDrawEntropyCLI(unittest.TestCase):
             [seat["name"] for seat in payload["seats"]],
             ["economist", "anthropologist", "outlier"],
         )
-        # Regression check: seeded RNG draw order and card selection remain unchanged.
+        # Slimmer High: 1 alien domain + 6 cliché traps, no constraints/provocations/horizon.
+        self.assertEqual(len(payload["cliche_traps"]), 6)
         self.assertEqual(
             payload["cliche_traps"][0],
-            "Tired nature/music metaphors (ant colonies, mycelium networks, jazz improvisation, coral reefs, immune systems)",
+            '"Two-sided marketplace connecting X and Y" without a novel clearing mechanism',
         )
         self.assertEqual(
             payload["seats"][0]["alien_domains"],
             ["Medieval guild masterpiece exams (earning autonomy by shipping one inspected canonical work)"],
         )
-        self.assertEqual(
-            payload["seats"][0]["radical_constraint"],
-            "Must require two independent strangers to agree before anything takes effect",
-        )
-        self.assertEqual(
-            payload["seats"][0]["oblique_provocation"],
-            "Make the private draft public and the polished final output disposable.",
-        )
+        for seat in payload["seats"]:
+            self.assertEqual(len(seat["alien_domains"]), 1)
+            self.assertNotIn("radical_constraint", seat)
+            self.assertNotIn("oblique_provocation", seat)
+            self.assertNotIn("horizon", seat)
         self.assertEqual(
             payload["seats"][1]["alien_domains"],
             ["CRISPR bacterial spacer archives (storing compact snippets of past invaders as future immune keys)"],
@@ -296,10 +322,46 @@ class TestDrawEntropyCLI(unittest.TestCase):
             ["Wildfire prescribed controlled burns (scheduling tiny intentional losses to prevent catastrophic collapse)"],
         )
 
+        # Max deterministic draw retains 2 alien domains, constraint, provocation, horizon, and all 8 clichés.
+        max_proc = self.run_cli(
+            "--mode",
+            "brainstorm",
+            "--workers",
+            "3",
+            "--lenses",
+            "economist,anthropologist,outlier",
+            "--level",
+            "max",
+            "--seed",
+            "421337",
+            "--json",
+        )
+        self.assertEqual(max_proc.returncode, 0, max_proc.stderr)
+        max_payload = json.loads(max_proc.stdout)
+        self.assertEqual(len(max_payload["cliche_traps"]), 8)
+        self.assertEqual(
+            max_payload["cliche_traps"][0],
+            "Gamification with points, badges, streaks, or generic leaderboards",
+        )
+        self.assertEqual(
+            max_payload["seats"][0]["radical_constraint"],
+            "Must require two independent strangers to agree before anything takes effect",
+        )
+        self.assertEqual(
+            max_payload["seats"][0]["oblique_provocation"],
+            "If you had to charge 100x more — or pay users to touch it — what changes first?",
+        )
+        self.assertEqual(
+            max_payload["seats"][0]["horizon"],
+            "Assume the core interaction happens live in front of an audience of 20 peers",
+        )
+
     def test_duplicate_lenses_rejected(self) -> None:
         proc = self.run_cli(
             "--mode",
             "brainstorm",
+            "--level",
+            "high",
             "--workers",
             "3",
             "--lenses",
@@ -352,12 +414,18 @@ class TestMcpSelectorServer(unittest.TestCase):
         self,
         requests: list[dict[str, Any]],
         extra_env: dict[str, str | None] | None = None,
+        initial_last_selection: dict[str, Any] | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], dict[Any, dict[str, Any]], list[str]]:
         cfg = json.loads((PLUGIN_ROOT / "mcp_config.json").read_text(encoding="utf-8"))
         selector_cfg = cfg["mcpServers"]["selector"]
         stdin_payload = "\n".join(json.dumps(req) for req in requests) + "\n"
 
         with tempfile.TemporaryDirectory(prefix="entropy-swarm-test-") as data_dir:
+            if initial_last_selection is not None:
+                (Path(data_dir) / "last_selection.json").write_text(
+                    json.dumps(initial_last_selection),
+                    encoding="utf-8",
+                )
             raw_command = selector_cfg["command"]
             command = sys.executable if raw_command in ("python", "python3") else raw_command
             resolved_args = [
@@ -442,6 +510,14 @@ class TestMcpSelectorServer(unittest.TestCase):
         self.assertIn("open_model_selector", tools_by_name)
         self.assertIn("save_selection", tools_by_name)
         self.assertIn("present_shortlist", tools_by_name)
+        self.assertEqual(
+            tools_by_name["open_model_selector"]["inputSchema"]["properties"]["level"]["enum"],
+            ["quick", "high", "max"],
+        )
+        self.assertEqual(
+            tools_by_name["save_selection"]["inputSchema"]["properties"]["level"]["enum"],
+            ["quick", "high", "max"],
+        )
         shortlist_meta = tools_by_name["present_shortlist"]["_meta"]["ui"]
         self.assertEqual(shortlist_meta["resourceUri"], SHORTLIST_APP_URI)
         self.assertIn("model", shortlist_meta["visibility"])
@@ -515,7 +591,7 @@ class TestMcpSelectorServer(unittest.TestCase):
         self.assertIn("gpt-test-1-high", catalog_ids)
         self.assertNotIn("gpt-test-exhausted-high", catalog_ids)
 
-    def test_open_model_selector_default_workers_by_level(self) -> None:
+    def test_open_model_selector_default_level_workers_and_legacy_balanced(self) -> None:
         requests = [
             {
                 "jsonrpc": "2.0",
@@ -524,9 +600,8 @@ class TestMcpSelectorServer(unittest.TestCase):
                 "params": {
                     "name": "open_model_selector",
                     "arguments": {
-                        "topic": "Level defaults",
+                        "topic": "Default omitted level",
                         "models_json": json.dumps(SYNTHETIC_MODELS),
-                        "level": "balanced",
                     },
                 },
             },
@@ -537,9 +612,9 @@ class TestMcpSelectorServer(unittest.TestCase):
                 "params": {
                     "name": "open_model_selector",
                     "arguments": {
-                        "topic": "Level defaults",
+                        "topic": "Legacy balanced alias",
                         "models_json": json.dumps(SYNTHETIC_MODELS),
-                        "level": "high",
+                        "level": "balanced",
                     },
                 },
             },
@@ -552,20 +627,63 @@ class TestMcpSelectorServer(unittest.TestCase):
                     "arguments": {
                         "topic": "Level defaults",
                         "models_json": json.dumps(SYNTHETIC_MODELS),
+                        "level": "quick",
+                    },
+                },
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {
+                    "name": "open_model_selector",
+                    "arguments": {
+                        "topic": "Level defaults",
+                        "models_json": json.dumps(SYNTHETIC_MODELS),
+                        "level": "high",
+                    },
+                },
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {
+                    "name": "open_model_selector",
+                    "arguments": {
+                        "topic": "Level defaults",
+                        "models_json": json.dumps(SYNTHETIC_MODELS),
                         "level": "max",
                     },
                 },
             },
         ]
-        _, responses, _ = self.run_server(requests)
+        _, responses, _ = self.run_server(
+            requests,
+            initial_last_selection={
+                "ideators": ["gemini-test-1-high", "claude-test-1-high", "gpt-test-1-high"],
+                "escalator": "gemini-test-1-high",
+                "level": "balanced",
+            },
+        )
 
-        for req_id, expected_workers in ((1, 3), (2, 3), (3, 5)):
-            with self.subTest(req_id=req_id, expected_workers=expected_workers):
+        expected = (
+            (1, "quick", 3),
+            (2, "quick", 3),
+            (3, "quick", 3),
+            (4, "high", 3),
+            (5, "max", 5),
+        )
+        for req_id, expected_level, expected_workers in expected:
+            with self.subTest(req_id=req_id, expected_level=expected_level, expected_workers=expected_workers):
                 res = responses[req_id]["result"]
                 self.assertFalse(res.get("isError", False))
                 structured = res["structuredContent"]
+                self.assertEqual(structured["level"], expected_level)
                 self.assertEqual(structured["workers"], expected_workers)
+                self.assertEqual(set(structured["modeSelections"].keys()), {"quick", "high", "max"})
                 self.assertEqual(len(structured["defaultSelection"]["ideators"]), expected_workers)
+                self.assertEqual(structured["lastSelection"]["level"], "quick")
 
     def test_present_shortlist_valid_normalization_and_no_disk_persistence(self) -> None:
         omitted_args = make_valid_shortlist_args()

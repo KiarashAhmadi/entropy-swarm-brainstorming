@@ -67,11 +67,28 @@ def cmd_brainstorm(args: argparse.Namespace, rng: random.Random, seed: int, deck
     if n < 1 or n > 12:
         raise SystemExit("--workers must be between 1 and 12.")
 
+    if args.level == "quick":
+        if args.lenses.strip():
+            raise SystemExit("Quick mode does not use cognitive lenses; omit --lenses or use --level high/max.")
+        return {
+            "mode": "brainstorm",
+            "seed": seed,
+            "level": "quick",
+            "workers": n,
+            "ideas_per_worker": 1,
+            "extra_round_policy": "dedup_only",
+            "max_dedup_retries": 2,
+            "hybrids_per_worker": 0,
+            "include_ambition_bounce": False,
+            "cliche_traps": [],
+            "seats": [{"seat": i + 1, "name": f"ideator-{i + 1}"} for i in range(n)],
+        }
+
     lenses = assigned_lenses(decks["lenses"], args.lenses, n)
     domains_per_worker = 2 if args.level == "max" else 1
     domains = sample_unique(rng, decks["alien_domains"], n * domains_per_worker)
-    constraints = sample_unique(rng, decks["radical_constraints"], n) if args.level in ("high", "max") else [None] * n
-    provocations = sample_unique(rng, decks["oblique_provocations"], n) if args.level in ("high", "max") else [None] * n
+    constraints = sample_unique(rng, decks["radical_constraints"], n) if args.level == "max" else [None] * n
+    provocations = sample_unique(rng, decks["oblique_provocations"], n) if args.level == "max" else [None] * n
     horizons = sample_unique(rng, decks["horizons"], n) if args.level == "max" else [None] * n
 
     # Pick 6 cliché traps (always enough to guard against defaults without bloating briefs).
@@ -104,13 +121,9 @@ def cmd_brainstorm(args: argparse.Namespace, rng: random.Random, seed: int, deck
         "seed": seed,
         "level": args.level,
         "workers": n,
-        "ideas_per_worker": 2 if args.level == "balanced" else 3,
-        "extra_round_policy": (
-            "none"
-            if args.level == "balanced"
-            else ("full" if args.level == "max" else "reviewer_optional")
-        ),
-        "hybrids_per_worker": 0 if args.level == "balanced" else (2 if args.level == "max" else 1),
+        "ideas_per_worker": 3,
+        "extra_round_policy": "full" if args.level == "max" else "reviewer_optional",
+        "hybrids_per_worker": 2 if args.level == "max" else 1,
         "include_ambition_bounce": args.level == "max",
         "cliche_traps": cliches,
         "seats": seats,
@@ -200,25 +213,34 @@ def format_markdown(payload: dict[str, Any]) -> str:
     lines = [f"## Entropy Draw (`mode={mode}`, `seed={payload['seed']}`)"]
 
     if mode == "brainstorm":
-        lines.append(
+        summary = (
             f"- **Level:** `{payload['level']}` | **Workers:** `{payload['workers']}` "
             f"| **R1 ideas/worker:** `{payload['ideas_per_worker']}` "
             f"| **Extra round:** `{payload['extra_round_policy']}` "
             f"| **R2 hybrids/worker:** `{payload['hybrids_per_worker']}` "
             f"| **R2.5 ambition bounce:** `{payload['include_ambition_bounce']}`"
         )
-        lines.append("\n### Default Cliché Traps")
-        for trap in payload["cliche_traps"]:
-            lines.append(f"- {trap}")
+        if payload.get("max_dedup_retries"):
+            summary += f" | **Max dedup retries:** `{payload['max_dedup_retries']}`"
+        lines.append(summary)
+        if payload.get("cliche_traps"):
+            lines.append("\n### Default Cliché Traps")
+            for trap in payload["cliche_traps"]:
+                lines.append(f"- {trap}")
         lines.append("\n### Worker Seats")
         for s in payload["seats"]:
-            lines.append(f"\n#### Seat {s['seat']}: `@{s['name']}` — {s['title']}")
-            lines.append(f"- **Directive:** {s['directive']}")
-            if len(s["alien_domains"]) == 1:
-                lines.append(f"- **Alien domain:** {s['alien_domains'][0]}")
-            else:
-                lines.append(f"- **Alien domain 1:** {s['alien_domains'][0]}")
-                lines.append(f"- **Alien domain 2 (collide via bisociation):** {s['alien_domains'][1]}")
+            heading = f"\n#### Seat {s['seat']}: `@{s['name']}`"
+            if s.get("title"):
+                heading += f" — {s['title']}"
+            lines.append(heading)
+            if s.get("directive"):
+                lines.append(f"- **Directive:** {s['directive']}")
+            alien_domains = s.get("alien_domains") or []
+            if len(alien_domains) == 1:
+                lines.append(f"- **Alien domain:** {alien_domains[0]}")
+            elif len(alien_domains) > 1:
+                lines.append(f"- **Alien domain 1:** {alien_domains[0]}")
+                lines.append(f"- **Alien domain 2 (collide via bisociation):** {alien_domains[1]}")
             if "radical_constraint" in s:
                 lines.append(f"- **Radical constraint:** {s['radical_constraint']}")
             if "oblique_provocation" in s:
@@ -252,9 +274,13 @@ def format_markdown(payload: dict[str, Any]) -> str:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Draw OS-random entropy cards for Entropy Swarm.")
     parser.add_argument("--mode", choices=("lenses", "brainstorm", "mutate", "wildcard"), default="brainstorm")
-    parser.add_argument("--lenses", default="", help="Required for brainstorm: comma-separated topic-matched lens IDs in seat order.")
+    parser.add_argument(
+        "--lenses",
+        default="",
+        help="Required for high/max brainstorm: comma-separated topic-matched lens IDs in seat order (omit in quick mode).",
+    )
     parser.add_argument("--workers", type=int, default=3, help="Number of ideator workers (1-12).")
-    parser.add_argument("--level", choices=("balanced", "high", "max"), default="high")
+    parser.add_argument("--level", choices=("quick", "high", "max"), default="quick")
     parser.add_argument("--items", type=str, default="", help="Comma-separated 'author:#seq' list for mutate mode.")
     parser.add_argument("--seed", type=int, default=None, help="Optional integer seed to replay a draw.")
     parser.add_argument("--extra-deck", type=str, default=None, help="Optional JSON file extending decks.json.")

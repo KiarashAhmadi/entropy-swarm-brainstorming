@@ -178,7 +178,7 @@ def fetch_selector_bundle(
     *,
     topic: str = "Rethinking developer onboarding for a distributed database",
     models: dict[str, Any] | None = None,
-    level: str = "high",
+    level: str | None = "quick",
     workers: int | None = None,
     effort: str = "high",
     seed: str | None = None,
@@ -190,9 +190,10 @@ def fetch_selector_bundle(
     tool_args: dict[str, Any] = {
         "topic": topic,
         "models_json": json.dumps(models),
-        "level": level,
         "effort": effort,
     }
+    if level is not None:
+        tool_args["level"] = level
     if workers is not None:
         tool_args["workers"] = workers
     if seed is not None:
@@ -863,7 +864,7 @@ class TestSelectorUI(unittest.TestCase):
         if not CHROME_BIN.is_file():
             raise unittest.SkipTest(f"Chrome binary not found at {CHROME_BIN}")
         cls.harness = HeadlessSelectorHarness()
-        cls.selector_html, cls.default_payload = fetch_selector_bundle(level="high")
+        cls.selector_html, cls.default_payload = fetch_selector_bundle(level=None)
 
     def test_server_contract_mode_selections_explicit_workers_and_offline_html(self) -> None:
         # Served HTML checks: < 10 MiB, inline GLG assets, zero unresolved placeholders, zero external URLs
@@ -876,40 +877,52 @@ class TestSelectorUI(unittest.TestCase):
         self.assertNotRegex(self.selector_html, r'<script[^>]+src=["\']https?://')
         self.assertNotRegex(self.selector_html, r'import\s+[^;]+\s+from\s+["\']\./')
 
+        # Default level when omitted is "quick"
+        self.assertEqual(self.default_payload["level"], "quick")
+        self.assertEqual(self.default_payload["workers"], 3)
+
         # modeSelections: 3 / 3 / 5 seats, exhausted excluded
         ms = self.default_payload["modeSelections"]
-        self.assertEqual(set(ms.keys()), {"balanced", "high", "max"})
-        self.assertEqual(len(ms["balanced"]["ideators"]), 3)
+        self.assertEqual(set(ms.keys()), {"quick", "high", "max"})
+        self.assertEqual(len(ms["quick"]["ideators"]), 3)
         self.assertEqual(len(ms["high"]["ideators"]), 3)
         self.assertEqual(len(ms["max"]["ideators"]), 5)
-        for mode_key in ("balanced", "high", "max"):
+        for mode_key in ("quick", "high", "max"):
             self.assertNotIn("gpt-exhausted-high", ms[mode_key]["ideators"])
             self.assertNotEqual(ms[mode_key]["escalator"], "gpt-exhausted-high")
             self.assertTrue(ms[mode_key]["escalator"])
 
-        # explicitWorkers rule (#8): false when omitted or matching level standard; true only when non-standard
+        # explicitWorkers rule & legacy "balanced" normalization
         cases = [
-            ("high", None, 3, False),
-            ("high", 3, 3, False),
-            ("balanced", 3, 3, False),
-            ("max", None, 5, False),
-            ("max", 5, 5, False),
-            ("high", 4, 4, True),
-            ("high", 5, 5, True),
-            ("max", 3, 3, True),
+            (None, None, "quick", 3, False),
+            ("balanced", None, "quick", 3, False),
+            ("quick", None, "quick", 3, False),
+            ("quick", 3, "quick", 3, False),
+            ("quick", 4, "quick", 4, True),
+            ("high", None, "high", 3, False),
+            ("high", 3, "high", 3, False),
+            ("high", 4, "high", 4, True),
+            ("high", 5, "high", 5, True),
+            ("max", None, "max", 5, False),
+            ("max", 5, "max", 5, False),
+            ("max", 3, "max", 3, True),
         ]
-        for level, workers, exp_workers, exp_explicit in cases:
+        for level, workers, exp_level, exp_workers, exp_explicit in cases:
             with self.subTest(level=level, workers=workers):
                 _, sc = fetch_selector_bundle(level=level, workers=workers)
+                self.assertEqual(sc["level"], exp_level)
                 self.assertEqual(sc["workers"], exp_workers)
                 self.assertIs(sc["explicitWorkers"], exp_explicit)
                 self.assertEqual(len(sc["defaultSelection"]["ideators"]), exp_workers)
 
     def test_mode_switching_untouched_defaults_strategy_copy_and_tabular_counts(self) -> None:
-        # Test BOTH omitted workers and explicit standard `level="high", workers=3` (per SKILL.md Step 1.5)
-        for label, workers_arg in (("omitted", None), ("standard_3", 3)):
+        # Test BOTH omitted level/workers and explicit standard `level="quick", workers=3`
+        for label, level_arg, workers_arg in (
+            ("omitted", None, None),
+            ("standard_quick_3", "quick", 3),
+        ):
             with self.subTest(case=label):
-                app_html, payload = fetch_selector_bundle(level="high", workers=workers_arg)
+                app_html, payload = fetch_selector_bundle(level=level_arg, workers=workers_arg)
                 self.assertFalse(payload["explicitWorkers"])
                 data = self.harness.run_scenario(
                     selector_html=app_html,
@@ -933,6 +946,7 @@ class TestSelectorUI(unittest.TestCase):
                             costKey: costBadge.getAttribute("data-cost"),
                             costText: ctx.doc.getElementById("strategy-cost-text").textContent,
                             customHidden: ctx.doc.getElementById("custom-roster-badge").hidden,
+                            tabooHidden: ctx.doc.getElementById("taboo-input").hidden,
                             resetLabel: resetBtn.textContent.trim(),
                             resetDisabled: resetBtn.disabled,
                             launchLabel: ctx.doc.getElementById("btn-launch").textContent.trim(),
@@ -941,57 +955,60 @@ class TestSelectorUI(unittest.TestCase):
                           };
                         };
 
-                        const highInit = snap();
-                        ctx.doc.getElementById("tab-balanced").click();
+                        const quickInit = snap();
+                        ctx.doc.getElementById("tab-high").click();
                         await ctx.waitFrames(3);
-                        const quickState = snap();
+                        const highState = snap();
 
                         ctx.doc.getElementById("tab-max").click();
                         await ctx.waitFrames(3);
                         const maxState = snap();
 
-                        ctx.doc.getElementById("tab-high").click();
+                        ctx.doc.getElementById("tab-quick").click();
                         await ctx.waitFrames(3);
-                        const backHigh = snap();
+                        const backQuick = snap();
 
-                        return { highInit, quickState, maxState, backHigh };
+                        return { quickInit, highState, maxState, backQuick };
                     """,
                 )
 
-                # Initial High: 3 seats -> 9 initial ideas
-                hi = data["highInit"]
+                # Initial Quick (default): 3 seats -> 3 initial ideas, taboo hidden
+                qk = data["quickInit"]
+                self.assertEqual(qk["activeTab"], "quick")
+                self.assertEqual(qk["seatCount"], 3)
+                self.assertIn("3 ideators → 3 initial ideas", qk["headlineText"])
+                self.assertIn("tabular-nums", qk["headlineTabular"])
+                self.assertIn("1 idea per ideator", qk["metricsText"])
+                self.assertIn("1 round (+ dedup if needed)", qk["metricsText"])
+                self.assertIn("Shortlists 3", qk["metricsText"])
+                self.assertEqual(qk["costKey"], "low")
+                self.assertEqual(qk["costText"], "Low time & token cost")
+                self.assertIn("no added entropy", qk["descText"].lower())
+                self.assertTrue(qk["customHidden"])
+                self.assertTrue(qk["tabooHidden"])
+                self.assertEqual(qk["resetLabel"], "Reset to Quick default")
+                self.assertTrue(qk["resetDisabled"])
+                self.assertEqual(qk["launchLabel"], "Launch swarm (3 + 1)")
+                self.assertFalse(qk["hasLegacyBtn"])
+
+                # High (slimmer): 3 seats -> 9 initial ideas, taboo visible, no radical constraints
+                hi = data["highState"]
                 self.assertEqual(hi["activeTab"], "high")
                 self.assertEqual(hi["seatCount"], 3)
                 self.assertIn("3 ideators → 9 initial ideas", hi["headlineText"])
-                self.assertIn("tabular-nums", hi["headlineTabular"])
                 self.assertIn("3 ideas per ideator", hi["metricsText"])
                 self.assertIn("1–2 rounds", hi["metricsText"])
                 self.assertIn("Shortlists 3", hi["metricsText"])
                 self.assertEqual(hi["costKey"], "medium")
                 self.assertEqual(hi["costText"], "Medium time & token cost")
-                self.assertIn("radical constraints", hi["descText"].lower())
+                self.assertIn("topic-matched lenses", hi["descText"].lower())
+                self.assertNotIn("radical constraints", hi["descText"].lower())
                 self.assertTrue(hi["customHidden"])
+                self.assertFalse(hi["tabooHidden"])
                 self.assertEqual(hi["resetLabel"], "Reset to High default")
                 self.assertTrue(hi["resetDisabled"])
-                self.assertEqual(hi["launchLabel"], "Launch swarm (3 + 1)")
-                self.assertFalse(hi["hasLegacyBtn"])
 
-                # Quick: 3 seats -> 6 initial ideas
-                qk = data["quickState"]
-                self.assertEqual(qk["activeTab"], "balanced")
-                self.assertEqual(qk["seatCount"], 3)
-                self.assertIn("3 ideators → 6 initial ideas", qk["headlineText"])
-                self.assertIn("2 ideas per ideator", qk["metricsText"])
-                self.assertIn("1 round", qk["metricsText"])
-                self.assertIn("Shortlists 3", qk["metricsText"])
-                self.assertEqual(qk["costKey"], "low")
-                self.assertEqual(qk["costText"], "Low time & token cost")
-                self.assertIn("fast exploration", qk["descText"].lower())
-                self.assertTrue(qk["customHidden"])
-                self.assertEqual(qk["resetLabel"], "Reset to Quick default")
-                self.assertTrue(qk["resetDisabled"])
-
-                # Max: auto-switches 3 -> 5 seats -> 15 initial ideas
+                # Max: auto-switches 3 -> 5 seats -> 15 initial ideas, taboo visible
                 mx = data["maxState"]
                 self.assertEqual(mx["activeTab"], "max")
                 self.assertEqual(mx["seatCount"], 5)
@@ -1001,24 +1018,27 @@ class TestSelectorUI(unittest.TestCase):
                 self.assertIn("Shortlists 3", mx["metricsText"])
                 self.assertEqual(mx["costKey"], "high")
                 self.assertEqual(mx["costText"], "High time & token cost")
+                self.assertIn("constraints", mx["descText"].lower())
                 self.assertIn("crossover", mx["descText"].lower())
                 self.assertTrue(mx["customHidden"])
+                self.assertFalse(mx["tabooHidden"])
                 self.assertEqual(mx["resetLabel"], "Reset to Max default")
                 self.assertTrue(mx["resetDisabled"])
                 self.assertEqual(mx["launchLabel"], "Launch swarm (5 + 1)")
 
                 # No fabricated dollar or minute estimates, and #strategy-desc must not repeat metrics/cost boilerplate (#13)
-                for state_obj in (hi, qk, mx):
+                for state_obj in (qk, hi, mx):
                     combined = f"{state_obj['headlineText']} {state_obj['metricsText']} {state_obj['descText']} {state_obj['costText']}"
                     self.assertNotRegex(combined, r"\$\d+|\b\d+\s*(min|minute|sec|second)s?\b")
                     self.assertNotIn("Shortlists 3", state_obj["descText"])
                     self.assertNotIn("time & token cost", state_obj["descText"])
 
-                # Back to High: auto-switches 5 -> 3 seats -> 9 initial ideas
-                bh = data["backHigh"]
-                self.assertEqual(bh["activeTab"], "high")
-                self.assertEqual(bh["seatCount"], 3)
-                self.assertIn("3 ideators → 9 initial ideas", bh["headlineText"])
+                # Back to Quick: auto-switches 5 -> 3 seats -> 3 initial ideas, taboo hidden
+                bq = data["backQuick"]
+                self.assertEqual(bq["activeTab"], "quick")
+                self.assertEqual(bq["seatCount"], 3)
+                self.assertIn("3 ideators → 3 initial ideas", bq["headlineText"])
+                self.assertTrue(bq["tabooHidden"])
 
     def test_manual_customizations_explicit_workers_and_reset_preserves_thinking(self) -> None:
         # 1. Manual seat customizations (toggle, stepper +, pill remove, Clear, Last used)
@@ -1052,7 +1072,7 @@ class TestSelectorUI(unittest.TestCase):
                 const afterPillRemove = { seats: getSeats(), headline: headline(), custom: customVisible() };
 
                 // Switch to Quick & Max: custom 4 seats must be preserved, idea counts recalculate
-                ctx.doc.getElementById("tab-balanced").click();
+                ctx.doc.getElementById("tab-quick").click();
                 await ctx.waitFrames(2);
                 const customInQuick = { seats: getSeats(), headline: headline(), custom: customVisible() };
 
@@ -1088,7 +1108,7 @@ class TestSelectorUI(unittest.TestCase):
                   launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
                 };
 
-                // Last used -> restores 2 saved seats and level=balanced, marks custom
+                // Last used -> restores 2 saved seats and legacy level=balanced -> quick, marks custom, triggers Quick < 3 banner
                 ctx.doc.getElementById("btn-last-used").click();
                 await ctx.waitFrames(2);
                 const afterLastUsed = {
@@ -1097,12 +1117,19 @@ class TestSelectorUI(unittest.TestCase):
                   headline: headline(),
                   custom: customVisible(),
                   esc: ctx.doc.getElementById("escalator-select").value,
+                  launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
+                  bannerHidden: ctx.doc.getElementById("validation-banner").hidden,
                 };
 
-                // Switching Last used to Max keeps its 2 seats (6 initial ideas)
+                // Switching Last used to Max keeps its 2 seats (6 initial ideas) and unblocks launch
                 ctx.doc.getElementById("tab-max").click();
                 await ctx.waitFrames(2);
-                const lastUsedInMax = { seats: getSeats(), headline: headline(), custom: customVisible() };
+                const lastUsedInMax = {
+                  seats: getSeats(),
+                  headline: headline(),
+                  custom: customVisible(),
+                  launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
+                };
 
                 return {
                   afterToggle,
@@ -1126,7 +1153,7 @@ class TestSelectorUI(unittest.TestCase):
         self.assertEqual(len(data["afterPillRemove"]["seats"]), 4)
 
         self.assertEqual(data["customInQuick"]["seats"], data["afterPillRemove"]["seats"])
-        self.assertIn("4 ideators → 8 initial ideas", data["customInQuick"]["headline"])
+        self.assertIn("4 ideators → 4 initial ideas", data["customInQuick"]["headline"])
 
         self.assertEqual(data["customInMax"]["seats"], data["afterPillRemove"]["seats"])
         self.assertIn("4 ideators → 12 initial ideas", data["customInMax"]["headline"])
@@ -1149,16 +1176,19 @@ class TestSelectorUI(unittest.TestCase):
         self.assertTrue(data["afterClear"]["custom"])
         self.assertTrue(data["afterClear"]["launchDisabled"])
 
-        # Last used
+        # Last used (legacy "balanced" normalizes to "quick"; 2 seats triggers Quick < 3 validation)
         lu = data["afterLastUsed"]
-        self.assertEqual(lu["activeTab"], "balanced")
+        self.assertEqual(lu["activeTab"], "quick")
         self.assertEqual(len(lu["seats"]), 2)
-        self.assertIn("2 ideators → 4 initial ideas", lu["headline"])
+        self.assertIn("2 ideators → 2 initial ideas", lu["headline"])
         self.assertTrue(lu["custom"])
         self.assertEqual(lu["esc"], "claude-test-1-medium")
+        self.assertTrue(lu["launchDisabled"])
+        self.assertFalse(lu["bannerHidden"])
 
         self.assertEqual(len(data["lastUsedInMax"]["seats"]), 2)
         self.assertIn("2 ideators → 6 initial ideas", data["lastUsedInMax"]["headline"])
+        self.assertFalse(data["lastUsedInMax"]["launchDisabled"])
 
         # 2. Explicit non-standard initial `workers=4` override on High (#8)
         app_html_4, payload_4 = fetch_selector_bundle(level="high", workers=4)
@@ -1174,7 +1204,7 @@ class TestSelectorUI(unittest.TestCase):
                   resetDisabled: ctx.doc.getElementById("btn-reset-mode").disabled,
                 });
                 const init4 = snap();
-                ctx.doc.getElementById("tab-balanced").click();
+                ctx.doc.getElementById("tab-quick").click();
                 await ctx.waitFrames(2);
                 const inQuick = snap();
                 ctx.doc.getElementById("tab-max").click();
@@ -1195,7 +1225,7 @@ class TestSelectorUI(unittest.TestCase):
         self.assertTrue(data_4["init4"]["custom"])
         self.assertFalse(data_4["init4"]["resetDisabled"])
         self.assertEqual(data_4["inQuick"]["seats"], 4)
-        self.assertIn("4 ideators → 8 initial ideas", data_4["inQuick"]["headline"])
+        self.assertIn("4 ideators → 4 initial ideas", data_4["inQuick"]["headline"])
         self.assertEqual(data_4["inMax"]["seats"], 4)
         self.assertIn("4 ideators → 12 initial ideas", data_4["inMax"]["headline"])
         self.assertEqual(data_4["afterReset"]["seats"], 5)
@@ -1231,16 +1261,19 @@ class TestSelectorUI(unittest.TestCase):
                 ctx.setInputValue(tabooInput, "blockchain, gamification, AI wrapper");
                 await ctx.waitFrames(2);
 
-                // Switch High -> Max -> Quick -> High
+                // Switch High -> Max -> Quick -> Max
+                const highTabooHidden = tabooInput.hidden;
                 ctx.doc.getElementById("tab-max").click();
                 await ctx.waitFrames(2);
                 const maxSeats = Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent);
                 const maxEsc = escSel.value;
                 const maxTaboo = tabooInput.value;
+                const maxTabooHidden = tabooInput.hidden;
 
-                ctx.doc.getElementById("tab-balanced").click();
+                ctx.doc.getElementById("tab-quick").click();
                 await ctx.waitFrames(2);
                 const quickSeats = Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent);
+                const quickTabooHidden = tabooInput.hidden;
 
                 // Click Set all: Max
                 const setMaxBtn = Array.from(ctx.doc.querySelectorAll("#set-all-buttons button"))
@@ -1250,15 +1283,20 @@ class TestSelectorUI(unittest.TestCase):
 
                 ctx.doc.getElementById("tab-max").click();
                 await ctx.waitFrames(2);
+                const restoredTabooHidden = tabooInput.hidden;
                 ctx.doc.getElementById("btn-launch").click();
                 await ctx.sleep(80);
 
                 return {
                   customAfterChip,
+                  highTabooHidden,
                   maxSeats,
                   maxEsc,
                   maxTaboo,
+                  maxTabooHidden,
                   quickSeats,
+                  quickTabooHidden,
+                  restoredTabooHidden,
                   sentMessages: ctx.sentMessages,
                 };
             """,
@@ -1268,6 +1306,10 @@ class TestSelectorUI(unittest.TestCase):
         self.assertFalse(data["customAfterChip"])
         self.assertEqual(len(data["maxSeats"]), 5)
         self.assertTrue(any("Gemini Test 1 (Low)" in s for s in data["maxSeats"]))
+        self.assertFalse(data["highTabooHidden"])
+        self.assertFalse(data["maxTabooHidden"])
+        self.assertTrue(data["quickTabooHidden"])
+        self.assertFalse(data["restoredTabooHidden"])
         self.assertEqual(data["maxEsc"], "gpt-test-2-high")
         self.assertEqual(data["maxTaboo"], "blockchain, gamification, AI wrapper")
         self.assertEqual(len(data["quickSeats"]), 3)
@@ -1284,10 +1326,11 @@ class TestSelectorUI(unittest.TestCase):
         self.assertIn("- Taboo: blockchain, gamification, AI wrapper", msg)
         self.assertIn("- Seed: 421337", msg)
 
-    def test_max_mode_single_seat_validation_blocks_launch_while_quick_high_allow_one(self) -> None:
+    def test_mode_min_seat_validation_blocks_launch_in_quick_and_max(self) -> None:
+        high_html, high_payload = fetch_selector_bundle(level="high")
         data = self.harness.run_scenario(
-            selector_html=self.selector_html,
-            payload=self.default_payload,
+            selector_html=high_html,
+            payload=high_payload,
             scenario_js="""
                 // Clear all, then select exactly 1 model
                 ctx.doc.getElementById("btn-clear").click();
@@ -1301,6 +1344,7 @@ class TestSelectorUI(unittest.TestCase):
                   bannerHidden: ctx.doc.getElementById("validation-banner").hidden,
                   bannerRole: ctx.doc.getElementById("validation-banner").getAttribute("role"),
                   bannerText: ctx.doc.getElementById("validation-text").textContent,
+                  resetBtnText: ctx.doc.getElementById("btn-val-reset-mode").textContent,
                   launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
                   statusText: ctx.doc.getElementById("footer-status").textContent,
                 });
@@ -1308,19 +1352,40 @@ class TestSelectorUI(unittest.TestCase):
                 // 1 seat in High -> allowed
                 const highOne = readState();
 
-                // 1 seat in Quick -> allowed
-                ctx.doc.getElementById("tab-balanced").click();
+                // 1 seat in Quick -> BLOCKED (requires 3)
+                ctx.doc.getElementById("tab-quick").click();
                 await ctx.waitFrames(2);
                 const quickOne = readState();
+                ctx.doc.getElementById("btn-launch").click();
+                await ctx.sleep(60);
+                const sentAfterQuickOneBlocked = ctx.sentMessages.length;
 
-                // Launch in Quick with 1 seat succeeds
+                // 2 seats in Quick -> still BLOCKED
+                ctx.doc.querySelector('.card[data-base-id="claude-test-1"]').click();
+                await ctx.waitFrames(2);
+                const quickTwo = readState();
+
+                // Test "Reset to Quick default (3)" quick-fix button -> unblocks immediately
+                ctx.doc.getElementById("btn-val-reset-mode").click();
+                await ctx.waitFrames(2);
+                const quickThreeReset = readState();
+
+                // Launch in Quick with 3 seats succeeds
                 ctx.doc.getElementById("btn-launch").click();
                 await ctx.sleep(60);
                 const quickSent = ctx.sentMessages.length;
                 ctx.doc.getElementById("btn-edit-roster").click();
                 await ctx.waitFrames(2);
 
-                // 1 seat in Max -> BLOCKED with actionable alert
+                // Drop back to 1 seat in Quick and test "Switch to High" quick-fix button
+                ctx.doc.querySelector('.card[data-base-id="gpt-test-1"]').click();
+                ctx.doc.querySelector('.card[data-base-id="claude-test-1"]').click();
+                await ctx.waitFrames(2);
+                ctx.doc.getElementById("btn-val-switch-high").click();
+                await ctx.waitFrames(2);
+                const afterQuickSwitchHigh = readState();
+
+                // 1 seat in Max -> BLOCKED with actionable alert (directs to High, not Quick)
                 ctx.doc.getElementById("tab-max").click();
                 await ctx.waitFrames(2);
                 const maxOne = readState();
@@ -1330,15 +1395,7 @@ class TestSelectorUI(unittest.TestCase):
                 await ctx.sleep(60);
                 const sentAfterBlockedClick = ctx.sentMessages.length;
 
-                // Test "Switch to High" quick-fix button
-                ctx.doc.getElementById("btn-val-switch-high").click();
-                await ctx.waitFrames(2);
-                const afterSwitchHigh = readState();
-
-                // Back to Max (still 1 seat, blocked), then add a 2nd seat -> unblocks immediately
-                ctx.doc.getElementById("tab-max").click();
-                await ctx.waitFrames(2);
-                const maxOneAgain = readState();
+                // Add a 2nd seat in Max -> unblocks immediately
                 ctx.doc.querySelector('.card[data-base-id="claude-test-1"]').click();
                 await ctx.waitFrames(2);
                 const maxTwo = readState();
@@ -1346,18 +1403,20 @@ class TestSelectorUI(unittest.TestCase):
                 // Remove back to 1 seat and test "Reset to Max default" quick-fix button
                 ctx.doc.querySelector('.card[data-base-id="claude-test-1"]').click();
                 await ctx.waitFrames(2);
-                ctx.doc.getElementById("btn-val-reset-max").click();
+                ctx.doc.getElementById("btn-val-reset-mode").click();
                 await ctx.waitFrames(2);
                 const afterValResetMax = readState();
 
                 return {
                   highOne,
                   quickOne,
+                  sentAfterQuickOneBlocked,
+                  quickTwo,
+                  quickThreeReset,
                   quickSent,
+                  afterQuickSwitchHigh,
                   maxOne,
                   sentAfterBlockedClick,
-                  afterSwitchHigh,
-                  maxOneAgain,
                   maxTwo,
                   afterValResetMax,
                 };
@@ -1367,9 +1426,31 @@ class TestSelectorUI(unittest.TestCase):
         self.assertTrue(data["highOne"]["bannerHidden"])
         self.assertFalse(data["highOne"]["launchDisabled"])
 
-        self.assertTrue(data["quickOne"]["bannerHidden"])
-        self.assertFalse(data["quickOne"]["launchDisabled"])
+        q1 = data["quickOne"]
+        self.assertEqual(q1["mode"], "quick")
+        self.assertEqual(q1["seats"], 1)
+        self.assertFalse(q1["bannerHidden"])
+        self.assertEqual(q1["bannerRole"], "alert")
+        self.assertIn("at least 3 ideators", q1["bannerText"].lower())
+        self.assertEqual(q1["resetBtnText"], "Reset to Quick default (3)")
+        self.assertTrue(q1["launchDisabled"])
+        self.assertIn("add 2 more ideators", q1["statusText"].lower())
+        self.assertEqual(data["sentAfterQuickOneBlocked"], 0)
+
+        q2 = data["quickTwo"]
+        self.assertEqual(q2["seats"], 2)
+        self.assertFalse(q2["bannerHidden"])
+        self.assertTrue(q2["launchDisabled"])
+        self.assertIn("add 1 more ideator", q2["statusText"].lower())
+
+        self.assertEqual(data["quickThreeReset"]["seats"], 3)
+        self.assertTrue(data["quickThreeReset"]["bannerHidden"])
+        self.assertFalse(data["quickThreeReset"]["launchDisabled"])
         self.assertEqual(data["quickSent"], 1)
+
+        self.assertEqual(data["afterQuickSwitchHigh"]["mode"], "high")
+        self.assertTrue(data["afterQuickSwitchHigh"]["bannerHidden"])
+        self.assertFalse(data["afterQuickSwitchHigh"]["launchDisabled"])
 
         m1 = data["maxOne"]
         self.assertEqual(m1["mode"], "max")
@@ -1377,15 +1458,11 @@ class TestSelectorUI(unittest.TestCase):
         self.assertFalse(m1["bannerHidden"])
         self.assertEqual(m1["bannerRole"], "alert")
         self.assertIn("at least 2 ideators", m1["bannerText"].lower())
+        self.assertIn("switch to high", m1["bannerText"].lower())
+        self.assertNotIn("quick or high", m1["bannerText"].lower())
+        self.assertEqual(m1["resetBtnText"], "Reset to Max default (5)")
         self.assertTrue(m1["launchDisabled"])
         self.assertEqual(data["sentAfterBlockedClick"], 1)
-
-        self.assertEqual(data["afterSwitchHigh"]["mode"], "high")
-        self.assertTrue(data["afterSwitchHigh"]["bannerHidden"])
-        self.assertFalse(data["afterSwitchHigh"]["launchDisabled"])
-
-        self.assertFalse(data["maxOneAgain"]["bannerHidden"])
-        self.assertTrue(data["maxOneAgain"]["launchDisabled"])
 
         self.assertEqual(data["maxTwo"]["seats"], 2)
         self.assertTrue(data["maxTwo"]["bannerHidden"])
@@ -1423,8 +1500,8 @@ class TestSelectorUI(unittest.TestCase):
         self.assertTrue(empty_data["selectorHidden"])
         self.assertTrue(empty_data["loadingHidden"])
 
-        # 2. Single-model, single-family catalog
-        solo_html, solo_payload = fetch_selector_bundle(models=SINGLE_MODEL_CATALOG, level="high")
+        # 2. Single-model, single-family catalog (defaults to Quick with 3 round-robin seats)
+        solo_html, solo_payload = fetch_selector_bundle(models=SINGLE_MODEL_CATALOG, level="quick")
         solo_data = self.harness.run_scenario(
             selector_html=solo_html,
             payload=solo_payload,
@@ -1432,11 +1509,15 @@ class TestSelectorUI(unittest.TestCase):
                 const famFilterHidden = ctx.doc.getElementById("family-filter-row").hidden;
                 const initSeats = ctx.doc.querySelectorAll(".roster-pill").length;
                 const initHeadline = ctx.doc.getElementById("strategy-headline").textContent;
+                const initBlocked = ctx.doc.getElementById("btn-launch").disabled;
+
+                // Reduce to 2 seats in Quick -> blocked
+                ctx.doc.querySelector('.card[data-base-id="gemini-solo"] .step-btn[title="Remove seat"]').click();
+                await ctx.waitFrames(2);
+                const quickTwoBlocked = ctx.doc.getElementById("btn-launch").disabled;
 
                 // Reduce to 1 seat and switch to Max -> blocked
-                ctx.doc.getElementById("btn-clear").click();
-                await ctx.waitFrames(2);
-                ctx.doc.querySelector('.card[data-base-id="gemini-solo"]').click();
+                ctx.doc.querySelector('.card[data-base-id="gemini-solo"] .step-btn[title="Remove seat"]').click();
                 await ctx.waitFrames(2);
                 ctx.doc.getElementById("tab-max").click();
                 await ctx.waitFrames(2);
@@ -1453,6 +1534,8 @@ class TestSelectorUI(unittest.TestCase):
                   famFilterHidden,
                   initSeats,
                   initHeadline,
+                  initBlocked,
+                  quickTwoBlocked,
                   maxOneBlocked,
                   maxOneAlertVisible,
                   maxTwoBlocked,
@@ -1462,17 +1545,19 @@ class TestSelectorUI(unittest.TestCase):
         )
         self.assertTrue(solo_data["famFilterHidden"])
         self.assertEqual(solo_data["initSeats"], 3)
-        self.assertIn("3 ideators → 9 initial ideas", solo_data["initHeadline"])
+        self.assertIn("3 ideators → 3 initial ideas", solo_data["initHeadline"])
+        self.assertFalse(solo_data["initBlocked"])
+        self.assertTrue(solo_data["quickTwoBlocked"])
         self.assertTrue(solo_data["maxOneBlocked"])
         self.assertTrue(solo_data["maxOneAlertVisible"])
         self.assertFalse(solo_data["maxTwoBlocked"])
         self.assertIn("2 ideators → 6 initial ideas", solo_data["maxTwoHeadline"])
 
     def test_exact_launch_payload_save_selection_and_capability_fallbacks(self) -> None:
-        # 1. Exact wire format with balanced/high/max + save_selection call (and resilient if save_selection errors)
+        # 1. Exact wire format with quick/high + save_selection call (and resilient if save_selection errors)
         app_html, payload = fetch_selector_bundle(
             topic="Zero-downtime schema migrations",
-            level="balanced",
+            level="quick",
             seed="987654",
             taboo=["big bang cutover"],
         )
@@ -1481,34 +1566,46 @@ class TestSelectorUI(unittest.TestCase):
             payload=payload,
             save_tool_mode="rpc_error",
             scenario_js="""
-                // Launch in Quick (balanced) even when save_selection RPC fails
+                const quickTabooHidden = ctx.doc.getElementById("taboo-input").hidden;
+                // Launch in Quick even when save_selection RPC fails (omits Taboo & Seed)
                 ctx.doc.getElementById("btn-launch").click();
                 await ctx.sleep(80);
                 const launchedHiddenAfter = ctx.doc.getElementById("view-launched").hidden;
                 const launchedTitle = ctx.doc.getElementById("launched-title").textContent;
+                const launchedSub = ctx.doc.getElementById("launched-sub").textContent;
 
-                // Click Edit roster, clear taboo, switch to High, launch again
+                // Click Edit roster, switch to High (preserves taboo & seed and re-shows taboo input), launch again
                 ctx.doc.getElementById("btn-edit-roster").click();
                 await ctx.waitFrames(3);
-                ctx.setInputValue(ctx.doc.getElementById("taboo-input"), "");
                 ctx.doc.getElementById("tab-high").click();
                 await ctx.waitFrames(2);
+                const highTabooHidden = ctx.doc.getElementById("taboo-input").hidden;
+                const highTabooValue = ctx.doc.getElementById("taboo-input").value;
                 ctx.doc.getElementById("btn-launch").click();
                 await ctx.sleep(80);
 
                 return {
+                  quickTabooHidden,
                   launchedHiddenAfter,
                   launchedTitle,
+                  launchedSub,
+                  highTabooHidden,
+                  highTabooValue,
                   toolCalls: ctx.toolCalls,
                   sentMessages: ctx.sentMessages,
                 };
             """,
         )
+        self.assertTrue(data["quickTabooHidden"])
+        self.assertFalse(data["highTabooHidden"])
+        self.assertEqual(data["highTabooValue"], "big bang cutover")
         self.assertFalse(data["launchedHiddenAfter"])
         self.assertIn("3 ideators + @escalator", data["launchedTitle"])
+        self.assertIn("· Quick ·", data["launchedSub"])
+        self.assertNotIn("Quick (quick)", data["launchedSub"])
         self.assertEqual(len(data["toolCalls"]), 2)
         self.assertEqual(data["toolCalls"][0]["name"], "save_selection")
-        self.assertEqual(data["toolCalls"][0]["arguments"]["level"], "balanced")
+        self.assertEqual(data["toolCalls"][0]["arguments"]["level"], "quick")
         self.assertEqual(len(data["toolCalls"][0]["arguments"]["ideators"]), 3)
 
         self.assertEqual(len(data["sentMessages"]), 2)
@@ -1517,11 +1614,9 @@ class TestSelectorUI(unittest.TestCase):
             "\n".join([
                 "Launch /entropy-swarm with my selected models:",
                 "- Topic: Zero-downtime schema migrations",
-                "- Level: balanced",
+                "- Level: quick",
                 "- Ideators (3): `gemini-test-1-high`, `claude-test-1-high`, `gpt-test-1-high`",
                 "- Escalator: `claude-test-2-high`",
-                "- Taboo: big bang cutover",
-                "- Seed: 987654",
             ]),
         )
         self.assertEqual(
@@ -1532,6 +1627,7 @@ class TestSelectorUI(unittest.TestCase):
                 "- Level: high",
                 "- Ideators (3): `gemini-test-1-high`, `claude-test-1-high`, `gpt-test-1-high`",
                 "- Escalator: `claude-test-2-high`",
+                "- Taboo: big bang cutover",
                 "- Seed: 987654",
             ]),
         )
@@ -1676,13 +1772,24 @@ class TestSelectorUI(unittest.TestCase):
                 await waitEngineIdle(60);
                 const lightAudit = readThemeAudit();
 
-                // Keyboard navigation on #mode-tabs + focus retention + travelling-lens settlement (Max, Quick, High)
-                const tabHigh = ctx.doc.getElementById("tab-high");
-                tabHigh.focus();
-                ctx.pressKey(tabHigh, "ArrowRight");
+                // Keyboard navigation on #mode-tabs + focus retention + travelling-lens settlement (Quick, High, Max)
+                const tabQuick = ctx.doc.getElementById("tab-quick");
+                tabQuick.focus();
+                ctx.pressKey(tabQuick, "ArrowRight");
                 await nextFrame();
                 await nextFrame();
                 const afterArrowRight = {{
+                  activeId: ctx.doc.activeElement ? ctx.doc.activeElement.id : null,
+                  selectedTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.id,
+                  seats: ctx.doc.querySelectorAll(".roster-pill").length,
+                  liveText: ctx.doc.getElementById("live-announcer").textContent,
+                }};
+                const lensHigh = await waitLensSettled();
+
+                ctx.pressKey(ctx.doc.activeElement, "End");
+                await nextFrame();
+                await nextFrame();
+                const afterEnd = {{
                   activeId: ctx.doc.activeElement ? ctx.doc.activeElement.id : null,
                   selectedTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.id,
                   seats: ctx.doc.querySelectorAll(".roster-pill").length,
@@ -1700,9 +1807,6 @@ class TestSelectorUI(unittest.TestCase):
                   liveText: ctx.doc.getElementById("live-announcer").textContent,
                 }};
                 const lensQuick = await waitLensSettled();
-
-                ctx.doc.getElementById("tab-high").click();
-                const lensHigh = await waitLensSettled();
 
                 // Card keyboard toggle retains focus on card
                 const firstCard = ctx.doc.querySelector('.card[data-base-id="gemini-test-2"]');
@@ -1808,6 +1912,7 @@ class TestSelectorUI(unittest.TestCase):
                   lightOnlyAudit,
                   darkOnlyAudit,
                   afterArrowRight,
+                  afterEnd,
                   afterHome,
                   lensQuick,
                   lensHigh,
@@ -1908,13 +2013,18 @@ class TestSelectorUI(unittest.TestCase):
             )
 
         # Keyboard navigation & focus retention
-        self.assertEqual(webgl_data["afterArrowRight"]["selectedTab"], "tab-max")
-        self.assertEqual(webgl_data["afterArrowRight"]["activeId"], "tab-max")
-        self.assertEqual(webgl_data["afterArrowRight"]["seats"], 5)
-        self.assertIn("Max", webgl_data["afterArrowRight"]["liveText"])
+        self.assertEqual(webgl_data["afterArrowRight"]["selectedTab"], "tab-high")
+        self.assertEqual(webgl_data["afterArrowRight"]["activeId"], "tab-high")
+        self.assertEqual(webgl_data["afterArrowRight"]["seats"], 3)
+        self.assertIn("High", webgl_data["afterArrowRight"]["liveText"])
 
-        self.assertEqual(webgl_data["afterHome"]["selectedTab"], "tab-balanced")
-        self.assertEqual(webgl_data["afterHome"]["activeId"], "tab-balanced")
+        self.assertEqual(webgl_data["afterEnd"]["selectedTab"], "tab-max")
+        self.assertEqual(webgl_data["afterEnd"]["activeId"], "tab-max")
+        self.assertEqual(webgl_data["afterEnd"]["seats"], 5)
+        self.assertIn("Max", webgl_data["afterEnd"]["liveText"])
+
+        self.assertEqual(webgl_data["afterHome"]["selectedTab"], "tab-quick")
+        self.assertEqual(webgl_data["afterHome"]["activeId"], "tab-quick")
         self.assertEqual(webgl_data["afterHome"]["seats"], 3)
         self.assertIn("Quick", webgl_data["afterHome"]["liveText"])
 
@@ -1962,7 +2072,7 @@ class TestSelectorUI(unittest.TestCase):
                 const GLG = ctx.win.GoogleLiquidGlass;
                 ctx.doc.getElementById("tab-max").click();
                 await ctx.waitFrames(2);
-                ctx.doc.getElementById("tab-balanced").click();
+                ctx.doc.getElementById("tab-quick").click();
                 await ctx.waitFrames(2);
                 return {
                   mediaMatches: ctx.win.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -1974,7 +2084,7 @@ class TestSelectorUI(unittest.TestCase):
         )
         self.assertTrue(rm_data["mediaMatches"])
         self.assertTrue(rm_data["glgReducedMotion"])
-        self.assertEqual(rm_data["activeTab"], "balanced")
+        self.assertEqual(rm_data["activeTab"], "quick")
         self.assertEqual(rm_data["seats"], 3)
 
     def test_visual_screenshots_render_cleanly(self) -> None:
@@ -2022,7 +2132,7 @@ class TestSelectorUI(unittest.TestCase):
         """
         shots = [
             (
-                "after-light-high.png",
+                "after-light-quick.png",
                 dict(
                     selector_html=self.selector_html,
                     payload=self.default_payload,
@@ -2036,7 +2146,7 @@ class TestSelectorUI(unittest.TestCase):
                 ),
             ),
             (
-                "after-dark-high.png",
+                "after-dark-quick.png",
                 dict(
                     selector_html=self.selector_html,
                     payload=self.default_payload,
@@ -2050,11 +2160,29 @@ class TestSelectorUI(unittest.TestCase):
                 ),
             ),
             (
-                "after-light-quick.png",
+                "after-light-quick-validation.png",
                 dict(
                     selector_html=self.selector_html,
                     payload=self.default_payload,
-                    scenario_js='ctx.doc.getElementById("tab-balanced").click();' + wait_settled_js + " return {};",
+                    scenario_js=(
+                        'ctx.doc.querySelector(\'.card[data-base-id="gpt-test-1"]\').click(); await ctx.waitFrames(2);'
+                        + wait_settled_js
+                        + " return {};"
+                    ),
+                    width=920,
+                    height=960,
+                    virtual_time_budget_ms=9000,
+                    host_context=LIGHT_HOST_CONTEXT,
+                    canvas_bg="#f1f3f5",
+                    card_border="#d4d4d8",
+                ),
+            ),
+            (
+                "after-light-high.png",
+                dict(
+                    selector_html=self.selector_html,
+                    payload=self.default_payload,
+                    scenario_js='ctx.doc.getElementById("tab-high").click();' + wait_settled_js + " return {};",
                     width=920,
                     height=920,
                     virtual_time_budget_ms=9000,

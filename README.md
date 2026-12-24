@@ -2,7 +2,7 @@
 
 Entropy Swarm is a Google Antigravity plugin that turns one question into **three distinct ideas**, ranked by how well they fit your goal. Each idea comes with a short explanation of how it works, why it fits, and its main trade-off.
 
-Use it when you keep getting variations of the same answer. Several AI agents tackle your question independently, each from a different perspective and with a different creative prompt. A separate reviewer picks the strongest options. When available, the plugin uses Gemini, Claude, and GPT together.
+Use it when you want more than one angle on a question. By default, **Quick** mode asks Gemini, Claude, and GPT independently with no added prompt tricks and makes sure their three ideas don’t overlap. When you want to push further, **High** and **Max** add distinct perspectives, creative prompts, taboo lists, and recombination.
 
 ## Try it in Antigravity
 
@@ -20,54 +20,55 @@ cp -R plugins/entropy-swarm ~/.gemini/config/plugins/
 Enable **Entropy Swarm** in Antigravity’s Plugins settings, then open a new chat and send:
 
 ```text
-/entropy-swarm How can we help new developers ship their first change on day one? taboo: more documentation, video tutorials
+/entropy-swarm How can we help new developers ship their first change on day one?
 ```
 
 Review the suggested models and thinking levels, then click **Launch Swarm**. If your client doesn’t support inline apps, choose your models in chat instead.
 
-The `taboo:` list tells the agents which answers you’ve already ruled out. Add `auto` after `/entropy-swarm` to skip the model picker.
+Add `auto` after `/entropy-swarm` to skip the model picker. In **High** and **Max** modes, you can also add `taboo: ...` to rule out obvious answers upfront.
 
 ## Choose a mode
 
-**Entropy** means variety in how agents approach your question. Use `/entropy-swarm quick` for a fast pass, `/entropy-swarm` for High, or `/entropy-swarm max` for the widest exploration.
+**Entropy** means how much extra creative push the agents get. Use `/entropy-swarm` for Quick (default, zero added entropy), `/entropy-swarm high` for light entropy, or `/entropy-swarm max` for the widest exploration.
 
-| Feature | 🟢 Quick | 🟡 High (default) | 🔴 Max |
+| Feature | 🟢 Quick (default) | 🟡 High | 🔴 Max |
 | :--- | :--- | :--- | :--- |
-| Idea-generating agents | 3 | 3 | 5 |
+| Idea-generating agents | 3 (min 3) | 3 (min 1) | 5 (min 2) |
 | Independent reviewer | 1 | 1 | 1 |
-| First-round ideas per agent | 2 | 3 | 3 |
-| **Initial ideas** | **6** | **9** | **15** |
+| First-round ideas per agent | 1 | 3 | 3 |
+| **Initial ideas** | **3** | **9** | **15** |
 | Agents work independently in round one | ✅ | ✅ | ✅ |
-| Distinct perspectives matched to the topic | ✅ | ✅ | ✅ |
-| Unrelated fields each agent draws from | 1 | 1 | 2 combined |
-| Obvious answers ruled out upfront | ✅ | ✅ | ✅ |
-| Radical constraints | ❌ | ✅ | ✅ |
-| Unconventional creative prompts | ❌ | ✅ | ✅ |
+| Distinct perspectives matched to the topic | ❌ | ✅ | ✅ |
+| Unrelated fields each agent draws from | 0 | 1 | 2 combined |
+| Obvious answers & cliché traps ruled out | ❌ | ✅ | ✅ (all) |
+| Radical constraints | ❌ | ❌ | ✅ |
+| Unconventional creative prompts | ❌ | ❌ | ✅ |
 | New scenario or time horizon | ❌ | ❌ | ✅ |
+| Duplicate check & redo if ideas match | ✅ (up to 2 retries) | ❌ | ❌ |
 | Agents build on each other’s ideas | ❌ | Optional, targeted | All agents |
 | Extra ideas per agent | 0 | 1 if requested by reviewer | 2 hybrids |
 | Push a peer’s idea beyond a limiting assumption | ❌ | ❌ | ✅ |
 | **Final shortlist** | **3** | **3** | **3** |
-| Relative token use | Low | Medium | Highest |
+| Relative token use | Lowest | Medium | Highest |
 | Relative run time | Fastest | Moderate | Longest |
 
 Counts assume the default team size. Token use and run time are estimates and vary with model choice and thinking level.
 
 ## Example prompts
 
-**Engineering** — explore a problem under a hard constraint:
+**Engineering (Quick — default)** — compare three independent models directly:
 
 ```text
-/entropy-swarm quick How can we spot slow database queries without collecting more logs?
+/entropy-swarm How can we spot slow database queries without collecting more logs?
 ```
 
-**Product** — find alternatives to a familiar tactic:
+**Product (High)** — add light entropy with perspectives, an unrelated field, and banned clichés:
 
 ```text
-/entropy-swarm How can we let teams try our paid features without a free trial?
+/entropy-swarm high How can we let teams try our paid features without a free trial? taboo: tiered freemium
 ```
 
-**Workshops** — rethink the format:
+**Workshops (Max)** — rethink the format with full multi-stage exploration:
 
 ```text
 /entropy-swarm max Design a 30-minute architecture workshop where customers make the decisions. No slides.

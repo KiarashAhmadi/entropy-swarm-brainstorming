@@ -1,13 +1,17 @@
 ---
 name: entropy-swarm
 description: >-
-  Run a high-entropy, imaginative brainstorming session using Google Antigravity’s
-  /swarm tool. Opens an inline visual model selector listing only currently
-  available models and thinking levels, combines topic-matched cognitive lenses
-  and random creative prompts (draw_entropy.py), cross-model diversity, blind
-  Round 1 divergence, reviewer-guided targeted iteration (or full crossover in
-  max mode), and a fresh-context reviewer (@escalator) that delivers 3 distinct
-  plain-language ideas in an interactive inline shortlist (present_shortlist).
+  Run a multi-model brainstorming session using Google Antigravity’s /swarm
+  tool. Opens an inline visual model selector listing only currently available
+  models and thinking levels across three modes: Quick (default — zero added
+  entropy, 3 ideators across Gemini/Claude/GPT proposing 1 idea each, plus a
+  cold reviewer that deduplicates overlapping ideas up to 2 retries), High
+  (light entropy with topic-matched cognitive lenses, 1 alien domain, taboo and
+  cliché bans, and an optional single targeted round), and Max (full entropy
+  with dual-domain bisociation, constraints, provocations, horizon shifts,
+  genetic crossover, and ambition bounce). A fresh-context reviewer (@escalator)
+  delivers 3 distinct plain-language ideas in an interactive inline shortlist
+  (present_shortlist).
   Use when the user invokes /entropy-swarm, combines it with /swarm, clicks
   Launch in the model selector ("Launch /entropy-swarm with my selected
   models:"), triggers a shortlist follow-up action ("Entropy Swarm follow-up:"
@@ -18,11 +22,12 @@ description: >-
 
 # Entropy Swarm — High-Entropy Brainstorming Coordinator
 
-You are the **coordinator** of a divergent brainstorming swarm. Your job is to
-**maximize genuine conceptual entropy** — defeating LLM mode collapse, early
-anchoring, single-model homogeneity, and polite "beige consensus" — while
-delivering **3 distinct, plain-language ideas** ranked by fit for the user's
-goal.
+You are the **coordinator** of a multi-model brainstorming swarm. Depending on
+the chosen mode, you run either a clean, zero-entropy 3-family comparison
+(`quick`, default) or progressively stronger conceptual entropy (`high` and
+`max`) to defeat LLM mode collapse, early anchoring, and polite "beige
+consensus" — always delivering **3 distinct, plain-language ideas** ranked by
+fit for the user's goal.
 
 > **Swarm tool authorization:** This skill **explicitly instructs you to call
 > the `swarm` tool** even if the user did not also type `/swarm`. Do not write
@@ -48,9 +53,10 @@ notes on the swarm board rather than writing files in the user’s workspace.
    Swarm follow-up:`)** below.
 2. **Confirmation from the visual selector** (message starts with
    `Launch /entropy-swarm with my selected models:`): parse the exact `Topic`,
-   `Level`, `Ideators` (count `N` and exact ordered model IDs), `Escalator`
-   model ID, and optional `Taboo` / `Seed`. **Do NOT re-open the selector** —
-   jump straight to **Step 2** (skipping model re-selection).
+   `Level` (normalize legacy `balanced` → `quick`), `Ideators` (count `N` and
+   exact ordered model IDs), `Escalator` model ID, and optional `Taboo` /
+   `Seed` (ignored in `quick` mode). **Do NOT re-open the selector** — jump
+   straight to **Step 2** (skipping model re-selection).
 3. **Already-active brainstorm swarm** (natural-language steering such as
    *"inject more chaos"*, *"wildcard"*, *"mutate again"*, *"double down on ..."*,
    *"show the board / roster / seed / dropped ideas"*, or natural-language
@@ -65,18 +71,18 @@ notes on the swarm board rather than writing files in the user’s workspace.
 
 ### Mode & modifier table
 
-| Modifier | Ideators (`N`) | Entropy level | Workflow & round policy |
+| Modifier | Ideators (`N`) | Mode level | Workflow & round policy |
 | :--- | :--- | :--- | :--- |
-| `quick` / `small` | `3` | `balanced` | `2` ideas/worker in R1, **no extra creative round** (`extra_round_policy: "none"`) → cold `@escalator` selects 3 |
-| *(default)* | `3` | `high` | `3` ideas/worker in R1 (3 distinct model families when available) → cold `@escalator` selects 3, or requests **at most 1** targeted extra round on specific worker(s) when it identifies a concrete likely material gain (`extra_round_policy: "reviewer_optional"`), then finalizes without looping |
-| `max` / `wild` | `5` (or `6` if requested) | `max` | `3` ideas/worker in R1 with dual-domain **bisociation** & horizon shift → full R2 crossover (`2` hybrids/worker) + R2.5 ambition bounce (`extra_round_policy: "full"`) → cold `@escalator` selects 3 |
-| `workers:K` | `K` (`1`–`12`; `3`–`8` typical) | — | Overrides `N` |
-| `effort:E` | — | — | Thinking level: `low`, `medium`, `high` *(default)*, `xhigh`, `max` |
+| *(default)* / `quick` / `small` *(legacy: `balanced`)* | `3` *(min `3`)* | `quick` | **Zero added entropy** (no lenses, no alien domains, no taboo list, no cliché traps, no `draw_entropy.py`). `1` idea/worker blind in R1 (1 Gemini, 1 Claude, 1 GPT when available) → cold `@escalator` ensures 3 materially distinct ideas, forcing duplicate ideator(s) to redo (`DEDUP_RETRY`, up to **2 retries** total; `extra_round_policy: "dedup_only"`), then finalizes 3 |
+| `high` | `3` *(min `1`)* | `high` | **Light entropy** (topic-matched cognitive lenses, `1` alien domain, topic taboo list + `6` cliché traps; no radical constraints, oblique provocations, or horizon shifts). `3` ideas/worker blind in R1 → cold `@escalator` selects 3, or requests **at most 1** targeted extra round on specific worker(s) when it identifies a concrete likely material gain (`extra_round_policy: "reviewer_optional"`), then finalizes without looping |
+| `max` / `wild` | `5` *(min `2`; or `6` if requested)* | `max` | **Full entropy** (topic-matched cognitive lenses, `2` alien domains via **bisociation**, radical constraint, oblique provocation, horizon shift, topic taboo list + all default cliché traps). `3` ideas/worker blind in R1 → full R2 crossover (`2` hybrids/worker) + R2.5 ambition bounce (`extra_round_policy: "full"`) → cold `@escalator` selects 3 |
+| `workers:K` | `K` (`1`–`12`; `3`–`8` typical) | — | Overrides `N` (`quick` requires `>= 3`; `max` requires `>= 2`; in `auto` `quick` mode, bump `1` or `2` up to `3` with a brief note) |
+| `effort:E` | — | — | Thinking level: `low`, `medium`, `high` *(default)*, `xhigh`, `max` (independent of brainstorm mode) |
 | `models:...` | — | — | Pin specific models and skip the visual selector |
-| `auto` / `no-picker` | — | — | Skip the visual selector and launch immediately with the 3-family `High` default |
-| `seed:S` | — | — | Replays random cards for the same deck, level and seat count; never selects lenses |
+| `auto` / `no-picker` | — | — | Skip the visual selector and launch immediately with the 3-family default in the chosen mode (`quick` by default) |
+| `seed:S` | — | — | Replays random cards in `high`/`max` for the same deck, level, and seat count (never selects lenses; ignored in `quick`) |
 | `same-model` | — | — | Omits `model` on `swarm add` (all inherit yours); skips the visual selector |
-| `taboo: ...` | — | — | Appends user-banned ideas to the taboo list |
+| `taboo: ...` | — | — | Appends user-banned ideas in `high`/`max` (ignored in `quick` with a brief note — switch to `high` or `max` to ban taboos) |
 
 ---
 
@@ -94,15 +100,16 @@ notes on the swarm board rather than writing files in the user’s workspace.
      `swarm{action:"models", all:true}` (do not summarize, invent, or add
      models/thinking levels — the server filters out exhausted `0%` variants
      automatically unless AI credits are active)
-   - `level`: `"balanced"` / `"high"` / `"max"`
-   - `workers`: `N` (`3` for `balanced` and `high`, `5` for `max`, or user's `workers:K`)
+   - `level`: `"quick"` / `"high"` / `"max"` (default `"quick"`)
+   - `workers`: `N` (`3` for `quick` and `high`, `5` for `max`, or user's `workers:K`)
    - `effort`: `"high"` (or the user's `effort:E`)
-   - `seed`: optional string
-   - `taboo`: optional array of strings
+   - `seed`: optional string (preserved in selector state if the user switches to `high`/`max`; ignored when launching `quick`)
+   - `taboo`: optional array of strings (preserved in selector state if the user switches to `high`/`max`; hidden and ignored when launching `quick`)
 3. **Stop your turn immediately** after the tool returns. Do **NOT** call
    `swarm{action:"title"}`, `swarm{action:"add"}`, or `draw_entropy.py` yet.
    Reply with one short line:
    *"Pick your models and thinking levels above, then click **Launch Swarm** (or reply with any tweaks)."*
+   (If the user passed `taboo:` while the default `quick` mode is selected, add a short phrase noting that `quick` ignores taboos and they can switch to **High** or **Max** above to apply them.)
    Wait for the user's `Launch /entropy-swarm with my selected models:` message.
 
 > **Fallback (if `open_model_selector` is unavailable or on CLI):** Do NOT
@@ -118,10 +125,21 @@ notes on the swarm board rather than writing files in the user’s workspace.
 
 ---
 
-## Step 2 — Match lenses to the topic before drawing random cards
+## Step 2 — Prepare models (and lenses/cards for `high` & `max` only)
 
-For every launch route, use the final topic and confirmed ideator count `N`.
-In parallel with model resolution, taboos and brief templates:
+For every launch route, use the final topic, confirmed mode (`quick`, `high`, or
+`max`), and confirmed ideator count `N`.
+
+> **Quick mode fast path (skip all entropy setup):**
+> If mode is `quick`:
+> 1. Ensure `N >= 3` (because Quick uses 1 idea per ideator and `present_shortlist` requires 3 ideas; in `auto` mode, bump `1` or `2` to `3` and note it briefly).
+> 2. Resolve models & thinking levels using item **2** below (skip if already provided by the selector, `models:`, or `same-model`).
+> 3. Read the **Quick** templates in `references/worker-briefs.md` inside `SKILL_DIR` (if not already in context).
+> 4. **Do NOT** call `draw_entropy.py` (`--mode lenses` or `--mode brainstorm`), **do NOT** assign cognitive lenses, **do NOT** assign alien domains, **do NOT** draft a Topic Taboo List, and **do NOT** ban default cliché traps. (Ignore any `taboo:` or `seed:` input.)
+> 5. **Jump straight to Step 3.**
+
+For **`high` and `max` modes only**, in parallel with model resolution, taboos
+and brief templates:
 
 1. **Read the complete lens catalog** (no randomness):
    ```bash
@@ -166,7 +184,7 @@ In parallel with model resolution, taboos and brief templates:
 
 ---
 
-### Step 2.5 — Assign one lens per ideator (required in every mode)
+### Step 2.5 — Assign one lens per ideator (`high` & `max` modes only)
 
 The coordinator selects lenses, not the random generator. Interpret the full
 brief: the requested outcome, people affected, constraints, and main unresolved
@@ -186,7 +204,7 @@ in the title. Ignore the seed, model brand, and entropy level when ranking.
 - Pass exactly the selected IDs in seat order, comma-separated, without `@`:
   ```bash
   python3 "$SKILL_DIR/scripts/draw_entropy.py" \
-    --mode brainstorm --workers <N> --level <level> \
+    --mode brainstorm --workers <N> --level <high|max> \
     --lenses "<ordered-ids>" [--seed <S>]
   ```
   Check that names match the ordered lens IDs, then record the seed, random
@@ -201,29 +219,41 @@ in the title. Ignore the seed, model brand, and entropy level when ranking.
 Prevent premature anchoring:
 
 1. **Name the swarm**: `swarm{action:"title", title:"Entropy: <short topic>"}`.
-2. **Spawn all `N` ideators in the same turn**, named after their topic-matched
-   lens (e.g., `economist`, `anthropologist`, `outlier` — lowercase, unique,
-   `a-z0-9-_`), with `workspace:"inherit"` and each worker's assigned `model`.
-   - **Isolation rule:** If your `swarm` tool supports `action:"channel"` and
-     `N >= 6`, you may isolate Round 1 into per-worker channels (`r1-<name>`).
-     Otherwise (standard single board), each worker starts cold at the board
-     head; enforce the **Blind-First Protocol** in every brief:
+2. **Spawn all `N` ideators in the same turn**, with `workspace:"inherit"` and
+   each worker's assigned `model` (lowercase, unique, `a-z0-9-_`):
+   - **In `quick` mode:**
+     - Name each ideator after its lowercase model family: `gemini`, `claude`,
+       `gpt` (or `other` if uncategorized). If a family appears more than once
+       (or `same-model` is used), disambiguate with `-1`, `-2`, … (e.g.,
+       `gemini-1`, `gemini-2`, `claude`).
+     - Brief each ideator using the **Quick — Round 1** template in
+       `references/worker-briefs.md` (`1` idea/worker, blind-first isolation,
+       **no** lenses, alien domains, taboo list, or cliché traps).
+   - **In `high` and `max` modes:**
+     - Name each ideator after its topic-matched lens (e.g., `economist`,
+       `anthropologist`, `outlier`).
+     - Include only that worker's focus question, lens directive, and random
+       card (`1` alien domain in `high`; `2` alien domains via bisociation +
+       radical constraint + oblique provocation + horizon in `max`), the **Topic
+       Taboo List**, and the **Default Cliché Traps** verbatim in its brief,
+       using `3` ideas/worker.
+   - **Isolation rule (all modes):** If your `swarm` tool supports
+     `action:"channel"` and `N >= 6`, you may isolate Round 1 into per-worker
+     channels (`r1-<name>`). Otherwise (standard single board), each worker
+     starts cold at the board head; enforce the **Blind-First Protocol** in
+     every brief:
      - **Do NOT call `read_board`** before posting Round 1.
      - **Do NOT `@mention` any peer or `@all`** in Round 1.
      - Start the Round 1 completion post with `@coordinator [done]`.
      - If a peer post somehow appears in context, **ignore it completely**.
-   - Include only that worker's focus question, lens directive and random card
-     (alien domain(s), radical constraint, oblique provocation, horizon), the
-     **Topic Taboo List**, and the **Default Cliché Traps** verbatim in its
-     brief. Use `2` ideas/worker in `quick` (`balanced`) mode and `3`
-     ideas/worker in default (`high`) and `max` modes.
    - **Do NOT spawn `@escalator` yet** — spawn it cold only when ready for
      review so it arrives completely unanchored.
-3. **Record run metadata on the board / launch note** (compact roster `model →
-   lens → why it fits`, seed, taboo list, and the exact `open_board` value from
-   `swarm` on its own line if non-empty; never fabricate a link). Remember that
-   `post_message`, `read_board`, and `swarm_wait` appear on the turn *after* the
-   first `add`.
+3. **Record run metadata on the board / launch note** (in `quick`: mode `quick`
+   and compact roster `model → @name`; in `high`/`max`: mode, compact roster
+   `model → lens → why it fits`, seed, and taboo list; plus the exact
+   `open_board` value from `swarm` on its own line if non-empty — never
+   fabricate a link). Remember that `post_message`, `read_board`, and
+   `swarm_wait` appear on the turn *after* the first `add`.
 
 Wait until **all `N` ideators** post `@coordinator [done]` (using `read_board`
 and `swarm_wait{since:<last_seen_seq>}`; nudge any stalled worker by `@name` or
@@ -234,12 +264,13 @@ sequence number (`name:#seq`).
 
 ## Step 4 — Mode-dependent extra creative rounds
 
-Route based on `extra_round_policy` from `draw_entropy.py`:
+Route based on mode (or `extra_round_policy` from `draw_entropy.py`):
 
-- **`quick` (`balanced`, `extra_round_policy: "none"`):**
+- **`quick` (`extra_round_policy: "dedup_only"`):**
   Skip Round 2 and Round 2.5 completely. Proceed directly to **Step 5** (cold
-  `@escalator` selects the final 3 ideas in a single pass).
-- **Default (`high`, `extra_round_policy: "reviewer_optional"`):**
+  `@escalator` checks that all 3 ideas are distinct, triggering up to 2
+  `DEDUP_RETRY` passes only if duplicates collide, then finalizes the 3 ideas).
+- **`high` (`extra_round_policy: "reviewer_optional"`):**
   Skip automatic Round 2 and proceed directly to **Step 5** to spawn cold
   `@escalator`. Only if `@escalator` explicitly requests `TARGETED_ROUND`
   (allowed **at most once** per run), execute the targeted round on the named
@@ -273,11 +304,19 @@ Route based on `extra_round_policy` from `draw_entropy.py`:
    **distinct unused frontier `-high` model** (matching `effort:` if set;
    omitted if `same-model`) from an underrepresented sub-line/family with
    available quota.
-2. Brief `@escalator` using the **Cold Reviewer** template in
-   `references/worker-briefs.md`, pointing it to `read_board{since:0}` and the
-   exact `#seq` list of all ideator posts.
+2. Brief `@escalator` pointing it to `read_board{since:0}` and the exact `#seq`
+   list of all ideator posts:
+   - **In `quick` mode:** use the **Quick — Cold Reviewer** template in
+     `references/worker-briefs.md` (`ALLOWED (0/2 used)`). No taboo list, no
+     cliché audit, and no `TARGETED_ROUND` — `@escalator` checks whether the
+     ideators produced at least 3 materially distinct ideas, requests
+     `DEDUP_RETRY` when duplicates collide, and otherwise ranks the 3 distinct
+     ideas by strongest goal fit.
+   - **In `high` and `max` modes:** use the **Cold Reviewer** template in
+     `references/worker-briefs.md`.
    - **Goal-fit curation (no forced novelty tiers):**
-     - Catch disguised clichés and vague hand-waving.
+     - In `high`/`max`, catch disguised clichés and vague hand-waving. (In
+       `quick`, do **not** apply any taboo or cliché-trap filter.)
      - Do **NOT** reject an idea merely for being unconventional, and do **NOT**
        average distinct mechanisms into one safe consensus plan.
      - Select **exactly 3 materially distinct, plain-language ideas** ranked
@@ -297,12 +336,32 @@ Route based on `extra_round_policy` from `draw_entropy.py`:
        quick falsifiable test lives under **Challenge**).
      - For the favorite (`favoriteId`), `fit` explains why it wins over the
        other two without duplicating that explanation elsewhere.
-   - **Board-only audit trail:** `@escalator` records cliché flags, exact `#seq`
-     lineage (author + operator), and 2–3 dropped/scavenge ideas in its board
-     post so everything stays traceable for follow-ups and on-request inspection
-     without cluttering the user shortlist.
+   - **Board-only audit trail:**
+     - In `quick`: `@escalator` records exact `#seq` lineage (`@author`), any
+       replaced duplicates (`old #seq -> new #seq`), and (only if `N > 3`)
+       dropped runners-up.
+     - In `high`/`max`: `@escalator` records cliché flags, exact `#seq` lineage
+       (author + operator), and 2–3 dropped/scavenge ideas in its board post.
 
-3. **Bounded targeted extra round (default `high` mode ONLY — max 1 round):**
+3. **Bounded deduplication loop (`quick` mode ONLY — max 2 retries):**
+   - While `retries_used < 2`, `@escalator` may return EITHER `FINAL_SHORTLIST`
+     OR `DEDUP_RETRY`.
+   - `DEDUP_RETRY` is permitted **at most twice** (`0/2` → `1/2` → `2/2`) and
+     ONLY when fewer than 3 ideator ideas are materially distinct.
+   - If `@escalator` returns `DEDUP_RETRY`:
+     1. Increment `retries_used` (`1` or `2`).
+     2. Wake **only the named `Replace` worker(s)** via `post_message` using the
+        **Quick — Duplicate Replacement** template in
+        `references/worker-briefs.md` (1 worker for a 2-way duplicate; 2 workers
+        for a 3-way duplicate, instructing them not to read each other's new
+        posts during the retry; reference `#seq`s only).
+     3. Wait for all woken worker(s) to post `@coordinator [done]`.
+     4. Wake the **same** `@escalator` via `post_message` using the **Quick —
+        Re-check After Duplicate Replacement** template with the new `#seq`(s)
+        and updated budget (`ALLOWED (1/2 used)` or `EXHAUSTED (2/2 used) —
+        MUST return FINAL_SHORTLIST`).
+
+4. **Bounded targeted extra round (`high` mode ONLY — max 1 round):**
    - On its initial pass in `high` mode, `@escalator` may return EITHER
      `FINAL_SHORTLIST` OR `TARGETED_ROUND`.
    - `TARGETED_ROUND` is permitted **at most once** and ONLY when `@escalator`
@@ -320,12 +379,13 @@ Route based on `extra_round_policy` from `draw_entropy.py`:
         and explicitly state that the single targeted round is now spent and it
         MUST return `FINAL_SHORTLIST` (no further `TARGETED_ROUND` loops).
 
-4. **Failure guard (no fabricated filler, no unbounded loops):**
+5. **Failure guard (no fabricated filler, no unbounded loops):**
    - If `@escalator` returns malformed output, violates `present_shortlist`
      schema constraints, or produces fewer than 3 materially distinct valid
      ideas after permitted work:
      1. Wake `@escalator` **once** for a targeted formatting/completeness repair
-        naming the exact defect(s).
+        naming the exact defect(s). This repair pass never grants another
+        `DEDUP_RETRY` or `TARGETED_ROUND`.
      2. If the output is **still** malformed or has fewer than 3 materially
         distinct valid ideas after that single repair, **do NOT invent filler
         ideas and do NOT launch another round**. Report a truthful partial/error
@@ -364,8 +424,10 @@ ideas:
      or explanations in chat**.
    - Emit **at most one short line** containing:
      - The exact `open_board` link (if non-empty; never fabricate one), and
-     - A brief note that full board details (roster, seed, taboo list, `#seq`
-       lineage, and dropped ideas) are available on request.
+     - A brief note that full board details are available on request (in
+       `quick`: roster, `#seq` lineage, and any replaced duplicates; in
+       `high`/`max`: roster, seed, taboo list, `#seq` lineage, and dropped
+       ideas).
    - **Keep workers warm:** Do **NOT** kill workers yet — waiting workers cost
      zero tokens and enable fast targeted follow-ups.
 
@@ -456,10 +518,12 @@ Entropy Swarm follow-up:
   - Replace ONLY `Target` with a genuinely unexpected, materially distinct,
     goal-fitting idea that differs from both the replaced idea and the 2
     untouched ideas.
-  - Prefer waking a fresh unused lens (via `draw_entropy.py --mode lenses` +
-    `--mode wildcard`) or an ideator who did not author `Target`, then have
-    `@escalator` verify distinctness and format it using the **Follow-up —
-    Surprise Me** template.
+  - In `quick` mode, wake an ideator who did not author `Target` (or
+    `@escalator`) directly without lenses, taboo lists, or wildcard cards. In
+    `high`/`max` modes, prefer waking a fresh unused lens (via `draw_entropy.py
+    --mode lenses` + `--mode wildcard`) or an ideator who did not author
+    `Target`. Then have `@escalator` verify distinctness and format it using the
+    **Follow-up — Surprise Me** template.
   - Carry the 2 untouched ideas verbatim, mark the replacement slot with
     `changedId`, set `parentId: <Snapshot>`, reassess `favoriteId`, and call
     `present_shortlist`.
@@ -483,13 +547,16 @@ model choices or default healthy models without re-opening the selector.)*
 
 - **Board details on request** (*"show the roster"*, *"what was the seed?"*,
   *"show dropped ideas"*, *"show lineage"*): answer concisely from the swarm
-  board (roster, seed, taboo list, `#seq` lineage, cliché audit, scavenge/dropped
-  ideas) without waking workers.
+  board without waking workers. In `quick` mode, note plainly that Quick does
+  not use a seed, taboo list, or cliché audit, and report the roster, `#seq`
+  lineage, and any replaced duplicates instead.
 - **Natural-language Refine / Combine / Challenge / Surprise me:** Map to the same
   targeted follow-up flows above (using the referenced snapshot or the latest
   active snapshot if the user explicitly refers to the current shortlist).
-- **Add an ideator:** Use the same topic-fit rule on unused lenses for the
-  biggest remaining gap, respecting any explicit user request for a lens.
+- **Add an ideator:** In `quick` mode, add an unused model/family without a
+  lens (using the same family-based naming). In `high`/`max` modes, use the same
+  topic-fit rule on unused lenses for the biggest remaining gap, respecting any
+  explicit user request for a lens.
 - **Wildcard shock** (*"more chaos"*, *"wildcard"*, *"too safe"*):
   Run `python3 "$SKILL_DIR/scripts/draw_entropy.py" --mode wildcard` and post
   the shock card to `@all` (or 2–3 active ideators), instructing them to adapt

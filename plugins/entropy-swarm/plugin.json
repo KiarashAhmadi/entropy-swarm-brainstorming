@@ -5,8 +5,8 @@
   "description": "Brainstorm with multiple AI agents in Google Antigravity. Compare three distinct ideas, see their trade-offs, and refine the best fit in chat.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "/entropy-swarm Reimagine how developers debug distributed database latency",
-    "/entropy-swarm max Invent unconventional ways to run a customer architecture workshop",
-    "/entropy-swarm quick A tiny product wedge that automates incident postmortems"
+    "/entropy-swarm A tiny product wedge that automates incident postmortems",
+    "/entropy-swarm high Reimagine how developers debug distributed database latency",
+    "/entropy-swarm max Invent unconventional ways to run a customer architecture workshop"
   ]
 }

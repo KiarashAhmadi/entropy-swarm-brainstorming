@@ -36,8 +36,10 @@ GLG_BUNDLE_CSS_PATH = VENDOR_GLG_DIR / "google-liquid-glass.bundle.css"
 GLG_BUNDLE_JS_PATH = VENDOR_GLG_DIR / "google-liquid-glass.bundle.js"
 GLG_CSS_PLACEHOLDER = "<!-- __GLG_INLINE_CSS__ -->"
 GLG_JS_PLACEHOLDER = "<!-- __GLG_INLINE_JS__ -->"
+VALID_MODES = ("quick", "high", "max")
+DEFAULT_MODE = "quick"
 MODE_DEFAULT_WORKERS = {
-    "balanced": 3,
+    "quick": 3,
     "high": 3,
     "max": 5,
 }
@@ -63,6 +65,18 @@ LEVEL_LABELS = {
 LEVEL_SUFFIX_RE = re.compile(r"-(low|medium|high|xhigh|max)$", re.IGNORECASE)
 LABEL_LEVEL_RE = re.compile(r"\s*\((low|medium|high|xhigh|max)\)\s*$", re.IGNORECASE)
 FAMILY_ORDER = ("Gemini", "Claude", "GPT", "Other")
+
+
+def normalize_mode_level(raw: Any, default: str | None = DEFAULT_MODE) -> str | None:
+    """Normalize canonical and legacy ('balanced') mode identifiers."""
+    if not isinstance(raw, str):
+        return default
+    val = raw.strip().lower()
+    if val == "balanced":
+        return "quick"
+    if val in VALID_MODES:
+        return val
+    return default
 
 
 def parse_quota_pct(raw: Any) -> int | None:
@@ -352,7 +366,7 @@ def load_last_selection(data_dir: Path | None, valid_ids: set[str]) -> dict[str,
     return {
         "ideators": ideators,
         "escalator": escalator,
-        "level": saved.get("level") if saved.get("level") in ("balanced", "high", "max") else None,
+        "level": normalize_mode_level(saved.get("level"), default=None),
         "droppedCount": (len(raw_ideators) - len(ideators)) if isinstance(raw_ideators, list) else 0,
     }
 
@@ -362,9 +376,7 @@ def save_last_selection(data_dir: Path | None, args: dict[str, Any]) -> dict[str
         return {"saved": False, "reason": "no data directory configured"}
     ideators = [str(x).strip() for x in (args.get("ideators") or []) if str(x).strip()]
     escalator = str(args.get("escalator") or "").strip()
-    level = str(args.get("level") or "high").strip()
-    if level not in ("balanced", "high", "max"):
-        level = "high"
+    level = normalize_mode_level(args.get("level"), default=DEFAULT_MODE) or DEFAULT_MODE
     data_dir.mkdir(parents=True, exist_ok=True)
     path = data_dir / "last_selection.json"
     tmp = data_dir / "last_selection.json.tmp"
@@ -401,8 +413,8 @@ def build_tools_list() -> list[dict[str, Any]]:
                     },
                     "level": {
                         "type": "string",
-                        "enum": ["balanced", "high", "max"],
-                        "description": "Initial entropy level (default 'high').",
+                        "enum": ["quick", "high", "max"],
+                        "description": "Initial brainstorm mode (default 'quick').",
                     },
                     "workers": {
                         "type": "integer",
@@ -422,7 +434,7 @@ def build_tools_list() -> list[dict[str, Any]]:
                     "taboo": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "Optional initial taboo clichés to pre-fill.",
+                        "description": "Optional initial taboo clichés to pre-fill (used in high and max modes).",
                     },
                 },
                 "required": ["topic", "models_json"],
@@ -539,7 +551,7 @@ def build_tools_list() -> list[dict[str, Any]]:
                 "properties": {
                     "ideators": {"type": "array", "items": {"type": "string"}},
                     "escalator": {"type": "string"},
-                    "level": {"type": "string", "enum": ["balanced", "high", "max"]},
+                    "level": {"type": "string", "enum": ["quick", "high", "max"]},
                 },
                 "required": ["ideators"],
             },
@@ -554,9 +566,7 @@ def build_tools_list() -> list[dict[str, Any]]:
 
 def handle_open_model_selector(args: dict[str, Any], data_dir: Path | None) -> dict[str, Any]:
     topic = str(args.get("topic") or "").strip() or "Untitled brainstorm"
-    level = str(args.get("level") or "high").strip().lower()
-    if level not in ("balanced", "high", "max"):
-        level = "high"
+    level = normalize_mode_level(args.get("level"), default=DEFAULT_MODE) or DEFAULT_MODE
     default_workers = MODE_DEFAULT_WORKERS[level]
     raw_workers = args.get("workers")
     if raw_workers is not None and not isinstance(raw_workers, bool):

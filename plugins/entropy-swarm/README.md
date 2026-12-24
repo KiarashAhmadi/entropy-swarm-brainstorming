@@ -4,9 +4,9 @@ Entropy Swarm is a brainstorming plugin for Google Antigravity. It uses `/swarm`
 
 ## How it works
 
-1. **Choose models.** Pick from the models and thinking levels available in Antigravity, or use `auto` to skip the picker. The default selection favors a mix of Gemini, Claude, and GPT when available.
-2. **Explore independently.** Each agent gets a perspective suited to your question, a random creative constraint, and a list of obvious answers to avoid. Agents write their first ideas before reading each other’s suggestions.
-3. **Review the options.** A separate reviewer picks three ideas and explains how each works, why it fits, and its main trade-off. The strongest fit comes first.
+1. **Choose models.** Pick from the models and thinking levels available in Antigravity, or use `auto` to skip the picker. The default selection favors one model each from Gemini, Claude, and GPT when available.
+2. **Explore independently.** Agents write their first ideas before reading each other’s suggestions. In **Quick** (default), each agent answers directly with no added lenses, constraints, or cliché bans. **High** adds topic-matched lenses, one unrelated domain, and taboo/cliché bans; **Max** adds dual-domain bisociation, radical constraints, oblique provocations, horizon shifts, genetic crossover, and an ambition bounce.
+3. **Review the options.** A separate reviewer returns three distinct ideas ranked by strongest fit, explaining how each works, why it fits, and its main trade-off. In **Quick**, if two agents propose the same idea, the reviewer forces one to come up with a different idea (up to 2 retries).
 4. **Follow up.** Compare two ideas, copy a brief, or choose **Refine**, **Combine**, **Challenge**, or **Surprise me** without restarting. If inline apps aren’t available, use the same actions by name in chat.
 
 ## Usage
@@ -14,29 +14,29 @@ Entropy Swarm is a brainstorming plugin for Google Antigravity. It uses `/swarm`
 Invoke directly via slash command (or alongside `/swarm`):
 
 ```text
-/entropy-swarm <topic>                # 3 ideators + cold reviewer (optional 1 targeted extra round)
-/entropy-swarm quick <topic>          # 3 ideators x 2 ideas, no extra round, fastest
-/entropy-swarm max <topic>            # 5 ideators x 3 ideas, full R2 crossover + R2.5 ambition bounce
-/entropy-swarm seed:421337 <topic>    # replay random cards, not lens selection
-/entropy-swarm same-model <topic>     # skip cross-model pinning
+/entropy-swarm <topic>                     # Quick (default): 3 ideators x 1 idea, zero added entropy, reviewer deduplicates
+/entropy-swarm high <topic>                # High: 3 ideators x 3 ideas, lenses + 1 alien domain + taboos (optional 1 targeted round)
+/entropy-swarm max <topic>                 # Max: 5 ideators x 3 ideas, full entropy + R2 crossover + R2.5 ambition bounce
+/entropy-swarm high seed:421337 <topic>    # replay random cards (high/max only; never selects lenses)
+/entropy-swarm same-model <topic>          # skip cross-model pinning
 ```
 
-Ask “Which ideas did you drop?” or “What was the seed?” in the same chat to inspect the run.
+Ask “Show the roster” or “Show lineage” in the same chat to inspect the run (in High/Max you can also ask for the seed or dropped ideas).
 
 ### Optional inline arguments
 
 | Modifier | Effect |
 | :--- | :--- |
-| `quick` / `small` | `3` ideators × `2` ideas (`balanced` entropy), no extra round |
-| *(default / `high`)* | 3 agents propose 3 ideas each. The reviewer can request one targeted revision. |
-| `max` / `wild` | 5 agents propose 3 ideas each, then combine ideas and challenge assumptions. |
-| `workers:N` | Override ideator count (`1`–`12`; default `3`, or `5` in `max`) |
+| *(default)* / `quick` / `small` | `3` ideators × `1` idea (min `3`), zero added entropy; reviewer enforces 3 distinct ideas (up to 2 dedup retries) |
+| `high` | `3` ideators × `3` ideas, topic-matched lenses, `1` alien domain, taboo/cliché bans; reviewer may request 1 targeted round |
+| `max` / `wild` | `5` ideators × `3` ideas (min `2`), dual-domain bisociation, constraints, provocations, horizon shifts, crossover & ambition bounce |
+| `workers:N` | Override ideator count (`1`–`12`; default `3` for `quick`/`high`, `5` for `max`; `quick` requires `>= 3`, `max` requires `>= 2`) |
 | `effort:E` | Override thinking level (`low`, `medium`, `high`, `xhigh`, `max`; default `high`) |
 | `models:...` | Pin explicit models and skip the visual selector |
 | `auto` / `no-picker` | Skip the picker and choose from available models automatically |
-| `seed:N` | Replays random cards with the same deck, seat count, and level. Lens choice is based on the brief, not the seed. |
+| `seed:N` | Replays random cards in `high`/`max` with the same deck, seat count, and level (ignored in `quick`) |
 | `same-model` | Keep all workers on your current chat model |
-| `taboo: ...` | Extra obvious ideas to ban upfront |
+| `taboo: ...` | Extra obvious ideas to ban upfront in `high`/`max` (ignored in `quick`) |
 
 ## Customizing the decks
 

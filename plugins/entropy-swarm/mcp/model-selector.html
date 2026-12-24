@@ -66,7 +66,8 @@
   .fallback-box[hidden],
   .validation-banner[hidden],
   .roster-pills-row[hidden],
-  .family-filter-row[hidden] {
+  .family-filter-row[hidden],
+  .escalator-row input[hidden] {
     display: none;
   }
 
@@ -1078,13 +1079,13 @@
           aria-labelledby="mode-label"
           data-glg-backdrop
         >
-          <button class="glg-tab" type="button" role="tab" id="tab-balanced" data-value="balanced" aria-selected="false">
+          <button class="glg-tab" type="button" role="tab" id="tab-quick" data-value="quick" aria-selected="true">
             <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M11.5 2.5L4.75 11h4.5L8.5 17.5 15.25 9h-4.5l.75-6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             </svg>
             <span>Quick</span>
           </button>
-          <button class="glg-tab" type="button" role="tab" id="tab-high" data-value="high" aria-selected="true">
+          <button class="glg-tab" type="button" role="tab" id="tab-high" data-value="high" aria-selected="false">
             <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M10 2.5l1.9 4.7 4.6 1.8-4.6 1.8L10 15.5l-1.9-4.7L3.5 9l4.6-1.8L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             </svg>
@@ -1104,9 +1105,9 @@
           <p id="strategy-headline" class="strategy-headline tabular"></p>
           <div class="strategy-tags">
             <span id="custom-roster-badge" class="custom-pill" hidden>Custom roster</span>
-            <span id="strategy-cost-badge" class="cost-badge" data-cost="medium">
+            <span id="strategy-cost-badge" class="cost-badge" data-cost="low">
               <span class="cost-dot" aria-hidden="true"></span>
-              <span id="strategy-cost-text">Medium time &amp; token cost</span>
+              <span id="strategy-cost-text">Low time &amp; token cost</span>
             </span>
           </div>
         </div>
@@ -1118,7 +1119,7 @@
     <div class="toolbar" role="toolbar" aria-label="Roster and thinking controls">
       <div class="toolbar-group">
         <span class="toolbar-label">Roster:</span>
-        <button id="btn-reset-mode" class="glg-btn glg-btn-tonal glg-btn-sm" type="button">Reset to High default</button>
+        <button id="btn-reset-mode" class="glg-btn glg-btn-tonal glg-btn-sm" type="button">Reset to Quick default</button>
         <button id="btn-last-used" class="tool-btn" type="button" hidden>Last used</button>
         <button id="btn-clear" class="tool-btn" type="button">Clear</button>
       </div>
@@ -1135,7 +1136,7 @@
     <div class="escalator-row">
       <label class="field-label" for="escalator-select">@escalator (Reviewer):</label>
       <select id="escalator-select" aria-label="Escalator model"></select>
-      <input id="taboo-input" type="text" aria-label="Optional taboo clichés" placeholder="Optional taboo clichés (comma-separated)…">
+      <input id="taboo-input" type="text" aria-label="Optional taboo clichés" placeholder="Optional taboo clichés (comma-separated)…" hidden>
     </div>
 
     <div id="roster-pills-row" class="roster-pills-row" hidden></div>
@@ -1149,7 +1150,7 @@
         <span id="validation-text"></span>
       </div>
       <div class="validation-actions">
-        <button id="btn-val-reset-max" class="val-btn" type="button">Reset to Max default</button>
+        <button id="btn-val-reset-mode" class="val-btn" type="button">Reset to Quick default</button>
         <button id="btn-val-switch-high" class="val-btn" type="button">Switch to High</button>
       </div>
     </div>
@@ -1188,17 +1189,17 @@
   };
 
   const MODE_META = {
-    balanced: {
-      level: "balanced",
+    quick: {
+      level: "quick",
       label: "Quick",
       defaultSeats: 3,
-      ideasPerIdeator: 2,
-      minSeats: 1,
-      roundsShort: "1 round",
+      ideasPerIdeator: 1,
+      minSeats: 3,
+      roundsShort: "1 round (+ dedup if needed)",
       costKey: "low",
       costLabel: "Low time & token cost",
       description:
-        "Fast exploration, lightweight prompts, no extra creative round.",
+        "No added entropy, lenses, or banned clichés. Reviewer ensures all 3 ideas are distinct (up to 2 redos on duplicates).",
     },
     high: {
       level: "high",
@@ -1210,7 +1211,7 @@
       costKey: "medium",
       costLabel: "Medium time & token cost",
       description:
-        "Radical constraints & creative provocations; reviewer may request 1 targeted extra round.",
+        "Light entropy: topic-matched lenses, 1 alien domain, and cliché bans; reviewer may request 1 targeted extra round.",
     },
     max: {
       level: "max",
@@ -1222,11 +1223,20 @@
       costKey: "high",
       costLabel: "High time & token cost",
       description:
-        "Dual-domain inspiration & horizon shifts, mandatory idea crossover & ambition amplification.",
+        "Full entropy: lenses, 2 alien domains, constraints, provocations, horizon shifts, crossover & ambition bounce.",
     },
   };
 
-  const VALID_MODES = ["balanced", "high", "max"];
+  const VALID_MODES = ["quick", "high", "max"];
+  const DEFAULT_MODE = "quick";
+
+  function normalizeMode(raw, fallback = DEFAULT_MODE) {
+    if (typeof raw !== "string") return fallback;
+    const val = raw.trim().toLowerCase();
+    if (val === "balanced") return "quick";
+    if (VALID_MODES.includes(val)) return val;
+    return fallback;
+  }
 
   // ── Google Liquid Glass lifecycle (single engine, zero duplicate WebGL2 contexts) ──
   let cleanupGlgEngine = null;
@@ -1429,7 +1439,7 @@
     // Preferred thinking level per baseId (independent of mode & seats).
     cardLevel: new Map(),
     escalatorId: "",
-    entropyLevel: "high",
+    entropyLevel: DEFAULT_MODE,
     customRoster: false,
     familyFilter: "All",
     tabooText: "",
@@ -1450,7 +1460,8 @@
   let lastResetDisabled = null;
   let lastLaunchLabel = "";
   let lastLaunchDisabled = null;
-  let lastMaxSingleSeat = null;
+  let lastValidationKey = null;
+  let lastTabooHidden = null;
   let lastFallbackVisible = null;
   let lastAnnouncedMessage = "";
 
@@ -1585,8 +1596,9 @@
     if (sel.escalator && findVariantById(sel.escalator)) {
       state.escalatorId = sel.escalator;
     }
-    if (sel.level && VALID_MODES.includes(sel.level)) {
-      state.entropyLevel = sel.level;
+    const savedLevel = normalizeMode(sel.level, null);
+    if (savedLevel) {
+      state.entropyLevel = savedLevel;
       syncModeTabs(false);
     }
     state.customRoster = true;
@@ -1612,7 +1624,7 @@
   }
 
   function announceStrategy(prefix) {
-    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
     const n = state.ideators.length;
     const totalIdeas = n * cfg.ideasPerIdeator;
     const parts = [];
@@ -1620,8 +1632,12 @@
     parts.push(
       `${cfg.label} mode: ${n} ideator${n === 1 ? "" : "s"}, ${totalIdeas} initial idea${totalIdeas === 1 ? "" : "s"}, ${cfg.roundsShort}, ${cfg.costLabel.toLowerCase()}.`
     );
-    if (state.entropyLevel === "max" && n === 1) {
-      parts.push("Max mode requires at least 2 ideators for peer idea crossover.");
+    if (n > 0 && n < cfg.minSeats) {
+      parts.push(
+        state.entropyLevel === "quick"
+          ? "Quick mode requires at least 3 ideators to fill the 3-idea shortlist."
+          : "Max mode requires at least 2 ideators for peer idea crossover."
+      );
     }
     announcePolite(parts.join(" "));
   }
@@ -1642,20 +1658,21 @@
   }
 
   function setMode(nextLevel, { fromTabsEvent = false } = {}) {
-    if (!VALID_MODES.includes(nextLevel) || nextLevel === state.entropyLevel) return;
-    state.entropyLevel = nextLevel;
+    const normalized = normalizeMode(nextLevel, null);
+    if (!normalized || normalized === state.entropyLevel) return;
+    state.entropyLevel = normalized;
     state.errorText = "";
     state.fallbackCommand = "";
 
     if (!state.customRoster) {
-      applyModeDefaultSeatsPreservingThinking(nextLevel);
+      applyModeDefaultSeatsPreservingThinking(normalized);
     }
 
     if (!fromTabsEvent) {
       syncModeTabs(false);
     }
     updateUI(false);
-    announceStrategy(`Switched to ${MODE_META[nextLevel].label}.`);
+    announceStrategy(`Switched to ${MODE_META[normalized].label}.`);
   }
 
   function resetToModeDefault() {
@@ -1772,7 +1789,7 @@
   function canLaunch() {
     if (!state.data || !state.data.catalog || state.data.catalog.length === 0) return false;
     if (state.sending) return false;
-    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
     return state.ideators.length >= cfg.minSeats;
   }
 
@@ -1785,9 +1802,11 @@
       `- Ideators (${state.ideators.length}): ${ids}`,
       `- Escalator: \`${state.escalatorId}\``,
     ];
-    const taboo = state.tabooText.trim();
-    if (taboo) lines.push(`- Taboo: ${taboo}`);
-    if (state.data.seed) lines.push(`- Seed: ${state.data.seed}`);
+    if (state.entropyLevel !== "quick") {
+      const taboo = state.tabooText.trim();
+      if (taboo) lines.push(`- Taboo: ${taboo}`);
+      if (state.data.seed) lines.push(`- Seed: ${state.data.seed}`);
+    }
     return lines.join("\n");
   }
 
@@ -1921,7 +1940,8 @@
     lastRenderedFilterKey = "";
     lastStrategyKey = "";
     lastPillsKey = null;
-    lastMaxSingleSeat = null;
+    lastValidationKey = null;
+    lastTabooHidden = null;
     lastFallbackVisible = null;
   }
 
@@ -2220,7 +2240,7 @@
     const key = `${state.entropyLevel}|${state.ideators.length}|${state.customRoster ? 1 : 0}`;
     if (key === lastStrategyKey) return false;
     lastStrategyKey = key;
-    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
     const n = state.ideators.length;
     const totalIdeas = n * cfg.ideasPerIdeator;
 
@@ -2245,7 +2265,7 @@
     const metricsEl = document.getElementById("strategy-metrics");
     metricsEl.innerHTML = "";
     const metricItems = [
-      `${cfg.ideasPerIdeator} ideas per ideator`,
+      `${cfg.ideasPerIdeator} idea${cfg.ideasPerIdeator === 1 ? "" : "s"} per ideator`,
       cfg.roundsShort,
       "Shortlists 3",
     ];
@@ -2306,9 +2326,10 @@
 
       document.getElementById("launched-title").textContent =
         `✓ Launching Entropy Swarm (${state.ideators.length} ideator${state.ideators.length === 1 ? "" : "s"} + @escalator)`;
-      const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
-      document.getElementById("launched-sub").textContent =
-        `${data.topic} · ${cfg.label} (${state.entropyLevel}) · ${escInfo ? "@escalator: " + escInfo.variant.displayName : ""}`;
+      const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
+      document.getElementById("launched-sub").textContent = escInfo
+        ? `${data.topic} · ${cfg.label} · @escalator: ${escInfo.variant.displayName}`
+        : `${data.topic} · ${cfg.label}`;
       // Release WebGL2 context, canvas, snapshotter, and observers while collapsed in chat history.
       suspendGlgOptics();
       reportSize();
@@ -2349,7 +2370,7 @@
     let layoutChanged = updateStrategyPanel();
 
     // Reset-to-mode-default button
-    const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
+    const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
     const modeDefaultCount = (getModeSelection(state.entropyLevel).ideators || []).length;
     const resetBtn = document.getElementById("btn-reset-mode");
     const resetLabel = `Reset to ${cfg.label} default`;
@@ -2380,30 +2401,39 @@
     if (lastRenderedFilterKey !== prevFilterKey) layoutChanged = true;
     updateCardsInPlace();
 
-    // Sync escalator select value
+    // Sync escalator select value & taboo input visibility (hidden in Quick)
     const escSelect = document.getElementById("escalator-select");
     if (escSelect.value !== state.escalatorId) {
       escSelect.value = state.escalatorId;
+    }
+    const tabooInput = document.getElementById("taboo-input");
+    const tabooHidden = state.entropyLevel === "quick";
+    if (tabooHidden !== lastTabooHidden) {
+      lastTabooHidden = tabooHidden;
+      tabooInput.hidden = tabooHidden;
+      layoutChanged = true;
     }
 
     // Roster seat pills
     if (updateRosterPills()) layoutChanged = true;
 
-    // Validation banner for Max mode with 1 seat
-    const maxSingleSeat = state.entropyLevel === "max" && state.ideators.length === 1;
-    if (maxSingleSeat !== lastMaxSingleSeat) {
-      lastMaxSingleSeat = maxSingleSeat;
+    // Validation banner for modes with minSeats > 1 (Quick: 3, Max: 2)
+    const underMinSeats = state.ideators.length > 0 && state.ideators.length < cfg.minSeats;
+    const validationKey = underMinSeats ? `${state.entropyLevel}|${state.ideators.length}` : "";
+    if (validationKey !== lastValidationKey) {
+      lastValidationKey = validationKey;
       layoutChanged = true;
     }
     const valBanner = document.getElementById("validation-banner");
-    valBanner.hidden = !maxSingleSeat;
-    if (maxSingleSeat) {
+    valBanner.hidden = !underMinSeats;
+    if (underMinSeats) {
       document.getElementById("validation-text").textContent =
-        "Max mode requires at least 2 ideators for peer idea crossover. Add another model, switch to Quick or High, or reset to Max default.";
-      const maxDefaultLen = (getModeSelection("max").ideators || []).length;
-      const valResetBtn = document.getElementById("btn-val-reset-max");
-      valResetBtn.hidden = maxDefaultLen < 2;
-      valResetBtn.textContent = `Reset to Max default (${maxDefaultLen})`;
+        state.entropyLevel === "quick"
+          ? "Quick mode requires at least 3 ideators (1 idea each) to fill the 3-idea shortlist. Add more models, switch to High, or reset to Quick default."
+          : "Max mode requires at least 2 ideators for peer idea crossover. Add another model, switch to High, or reset to Max default.";
+      const valResetBtn = document.getElementById("btn-val-reset-mode");
+      valResetBtn.hidden = modeDefaultCount < cfg.minSeats;
+      valResetBtn.textContent = `Reset to ${cfg.label} default (${modeDefaultCount})`;
     }
 
     // Footer status message
@@ -2413,15 +2443,22 @@
     if (state.errorText) {
       statusClass = "status-text err";
       statusMsg = state.errorText;
-    } else if (maxSingleSeat) {
+    } else if (underMinSeats) {
       statusClass = "status-text err";
-      statusMsg = "Add at least 1 more ideator (2+ required for Max peer crossover).";
+      const missing = cfg.minSeats - state.ideators.length;
+      statusMsg =
+        state.entropyLevel === "quick"
+          ? `Add ${missing} more ideator${missing === 1 ? "" : "s"} (${cfg.minSeats}+ required for Quick mode).`
+          : "Add at least 1 more ideator (2+ required for Max peer crossover).";
     } else if (state.ideators.length === 0) {
       statusClass = "status-text warn";
       statusMsg =
-        state.entropyLevel === "max"
-          ? "Select at least 2 ideators to launch Max mode."
+        cfg.minSeats > 1
+          ? `Select at least ${cfg.minSeats} ideators to launch ${cfg.label} mode.`
           : "Select at least 1 ideator model to launch.";
+    } else if (state.entropyLevel === "quick" && selectedFamilies.size < Math.min(3, data.families.length)) {
+      statusClass = "status-text warn";
+      statusMsg = "Tip: Quick mode relies on model diversity — pick 1 Gemini, 1 Claude, and 1 GPT when available.";
     } else if (selectedFamilies.size === 1 && data.families.length > 1) {
       statusClass = "status-text warn";
       statusMsg = "Tip: picking models from 2–3 families gives much higher entropy.";
@@ -2493,7 +2530,7 @@
   function hydrate(structured) {
     if (!structured || !Array.isArray(structured.catalog)) return;
     state.data = structured;
-    state.entropyLevel = VALID_MODES.includes(structured.level) ? structured.level : "high";
+    state.entropyLevel = normalizeMode(structured.level, DEFAULT_MODE);
     state.tabooText = Array.isArray(structured.taboo) ? structured.taboo.join(", ") : "";
     state.familyFilter = "All";
     state.launched = false;
@@ -2522,8 +2559,8 @@
   function bindStaticListeners() {
     const modeTabsEl = document.getElementById("mode-tabs");
     modeTabsEl.addEventListener("change", (e) => {
-      const next = e && e.detail && e.detail.value;
-      if (next && VALID_MODES.includes(next)) {
+      const next = normalizeMode(e && e.detail && e.detail.value, null);
+      if (next) {
         setMode(next, { fromTabsEvent: true });
       }
     });
@@ -2576,7 +2613,7 @@
 
     document.getElementById("btn-launch").addEventListener("click", handleLaunch);
 
-    document.getElementById("btn-val-reset-max").addEventListener("click", resetToModeDefault);
+    document.getElementById("btn-val-reset-mode").addEventListener("click", resetToModeDefault);
     document.getElementById("btn-val-switch-high").addEventListener("click", () => {
       setMode("high", { fromTabsEvent: false });
     });
