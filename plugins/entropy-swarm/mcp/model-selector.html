@@ -1243,6 +1243,9 @@
         tier: "auto",
         preset: "fluid",
         seed,
+        powerPreference: "low-power",
+        pointerWakePad: 36,
+        destroyEngineOnCleanup: true,
         registerSurfaces: false,
         fluidControls: false,
       });
@@ -1312,7 +1315,7 @@
     }
   }
 
-  function destroyGlgAll() {
+  function suspendGlgOptics() {
     if (modeTabsInstance && typeof modeTabsInstance.destroy === "function") {
       try { modeTabsInstance.destroy(); } catch (_) {}
       modeTabsInstance = null;
@@ -1326,6 +1329,13 @@
       resetBtnInstance = null;
     }
     glgControlsMounted = false;
+    if (GLG && typeof GLG.getOpticalEngine === "function") {
+      try { GLG.getOpticalEngine().destroy(); } catch (_) {}
+    }
+  }
+
+  function destroyGlgAll() {
+    suspendGlgOptics();
     if (cleanupGlgEngine) {
       try { cleanupGlgEngine(); } catch (_) {}
       cleanupGlgEngine = null;
@@ -1359,6 +1369,7 @@
     if (!raw || typeof raw !== "object") return;
     const ctx = raw.hostContext && typeof raw.hostContext === "object" ? raw.hostContext : raw;
     let themeChanged = false;
+    let opticsVarChanged = false;
 
     if (ctx.theme === "dark" || ctx.theme === "light") {
       const prev = document.documentElement.getAttribute("data-theme");
@@ -1373,14 +1384,19 @@
       const rootStyle = document.documentElement.style;
       for (const [k, v] of Object.entries(vars)) {
         if (typeof v === "string" && k.startsWith("--")) {
-          rootStyle.setProperty(k, v);
+          if (rootStyle.getPropertyValue(k) !== v) {
+            rootStyle.setProperty(k, v);
+            if (k.startsWith("--md-sys-color-") || k === "--font-sans") {
+              opticsVarChanged = true;
+            }
+          }
         }
       }
-      themeChanged = true;
     }
 
-    if (themeChanged && GLG && typeof GLG.invalidateBackdrop === "function") {
-      GLG.invalidateBackdrop(true);
+    if ((themeChanged || opticsVarChanged) && glgControlsMounted && GLG && typeof GLG.invalidateBackdrop === "function") {
+      // Debounce so a simultaneous data-theme MutationObserver callback coalesces into one capture.
+      GLG.invalidateBackdrop(false);
     }
   }
 
@@ -1428,6 +1444,14 @@
   // Cached card DOM refs keyed by baseId so cards update in-place without losing focus.
   const cardRefs = new Map();
   let lastRenderedFilterKey = "";
+  let lastStrategyKey = "";
+  let lastPillsKey = null;
+  let lastResetLabel = "";
+  let lastResetDisabled = null;
+  let lastLaunchLabel = "";
+  let lastLaunchDisabled = null;
+  let lastMaxSingleSeat = null;
+  let lastFallbackVisible = null;
   let lastAnnouncedMessage = "";
 
   // ── Catalog & selection helpers ──
@@ -1895,6 +1919,10 @@
 
     // Force fresh catalog grid build
     lastRenderedFilterKey = "";
+    lastStrategyKey = "";
+    lastPillsKey = null;
+    lastMaxSingleSeat = null;
+    lastFallbackVisible = null;
   }
 
   function buildCatalogGridIfNeeded() {
@@ -2141,11 +2169,15 @@
   }
 
   function updateRosterPills() {
+    const key = state.ideators.map((s) => s.id).join(",");
+    if (key === lastPillsKey) return false;
+    lastPillsKey = key;
+
     const row = document.getElementById("roster-pills-row");
     row.innerHTML = "";
     if (state.ideators.length === 0) {
       row.hidden = true;
-      return;
+      return true;
     }
     row.hidden = false;
 
@@ -2181,9 +2213,13 @@
       pill.appendChild(rmBtn);
       row.appendChild(pill);
     });
+    return true;
   }
 
   function updateStrategyPanel() {
+    const key = `${state.entropyLevel}|${state.ideators.length}|${state.customRoster ? 1 : 0}`;
+    if (key === lastStrategyKey) return false;
+    lastStrategyKey = key;
     const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
     const n = state.ideators.length;
     const totalIdeas = n * cfg.ideasPerIdeator;
@@ -2228,6 +2264,7 @@
 
     // Plain-language explanation
     document.getElementById("strategy-desc").textContent = cfg.description;
+    return true;
   }
 
   function updateUI(justHydrated) {
@@ -2251,7 +2288,7 @@
       viewEmpty.hidden = false;
       viewLaunched.hidden = true;
       viewSelector.hidden = true;
-      notifyOpticsLayoutChanged(false);
+      if (glgControlsMounted) suspendGlgOptics();
       reportSize();
       return;
     }
@@ -2272,7 +2309,8 @@
       const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
       document.getElementById("launched-sub").textContent =
         `${data.topic} · ${cfg.label} (${state.entropyLevel}) · ${escInfo ? "@escalator: " + escInfo.variant.displayName : ""}`;
-      notifyOpticsLayoutChanged(false);
+      // Release WebGL2 context, canvas, snapshotter, and observers while collapsed in chat history.
+      suspendGlgOptics();
       reportSize();
       return;
     }
@@ -2283,43 +2321,63 @@
     viewLaunched.hidden = true;
     viewSelector.hidden = false;
 
-    if (!glgControlsMounted) {
+    const justMounted = !glgControlsMounted;
+    if (justMounted) {
+      initGlgEngineOnce();
       mountGlgControlsOnce();
+      lastResetLabel = "";
+      lastResetDisabled = null;
+      lastLaunchLabel = "";
+      lastLaunchDisabled = null;
     }
 
     // Header
     const topicEl = document.getElementById("topic-line");
-    topicEl.textContent = `Topic: ${data.topic}`;
-    topicEl.title = data.topic;
+    const nextTopic = `Topic: ${data.topic}`;
+    if (topicEl.textContent !== nextTopic) {
+      topicEl.textContent = nextTopic;
+      topicEl.title = data.topic;
+    }
 
-    document.getElementById("roster-badge").textContent =
-      `${state.ideators.length} ideator${state.ideators.length === 1 ? "" : "s"} · ${selectedFamilies.size} famil${selectedFamilies.size === 1 ? "y" : "ies"}`;
+    const badgeEl = document.getElementById("roster-badge");
+    const nextBadge = `${state.ideators.length} ideator${state.ideators.length === 1 ? "" : "s"} · ${selectedFamilies.size} famil${selectedFamilies.size === 1 ? "y" : "ies"}`;
+    if (badgeEl.textContent !== nextBadge) {
+      badgeEl.textContent = nextBadge;
+    }
 
     // Strategy panel
-    updateStrategyPanel();
+    let layoutChanged = updateStrategyPanel();
 
     // Reset-to-mode-default button
     const cfg = MODE_META[state.entropyLevel] || MODE_META.high;
     const modeDefaultCount = (getModeSelection(state.entropyLevel).ideators || []).length;
     const resetBtn = document.getElementById("btn-reset-mode");
     const resetLabel = `Reset to ${cfg.label} default`;
-    if (resetBtnInstance && typeof resetBtnInstance.setLabel === "function") {
-      resetBtnInstance.setLabel(resetLabel);
-      resetBtnInstance.setDisabled(!state.customRoster);
-    } else {
-      resetBtn.textContent = resetLabel;
-      resetBtn.disabled = !state.customRoster;
+    const resetDisabled = !state.customRoster;
+    if (resetLabel !== lastResetLabel || resetDisabled !== lastResetDisabled) {
+      lastResetLabel = resetLabel;
+      lastResetDisabled = resetDisabled;
+      if (resetBtnInstance && typeof resetBtnInstance.setLabel === "function") {
+        resetBtnInstance.setLabel(resetLabel);
+        resetBtnInstance.setDisabled(resetDisabled);
+      } else {
+        resetBtn.textContent = resetLabel;
+        resetBtn.disabled = resetDisabled;
+      }
+      resetBtn.title = state.customRoster
+        ? `Restore ${cfg.label} mode default (${modeDefaultCount} ideators) without changing thinking levels`
+        : `Already using ${cfg.label} mode default (${modeDefaultCount} ideators)`;
+      layoutChanged = true;
     }
-    resetBtn.title = state.customRoster
-      ? `Restore ${cfg.label} mode default (${modeDefaultCount} ideators) without changing thinking levels`
-      : `Already using ${cfg.label} mode default (${modeDefaultCount} ideators)`;
 
     // Clear button disabled if already 0 seats
     document.getElementById("btn-clear").disabled = state.ideators.length === 0;
 
     // Family filter & catalog cards
+    const prevFilterKey = lastRenderedFilterKey;
     updateFamilyFilterBar();
     buildCatalogGridIfNeeded();
+    if (lastRenderedFilterKey !== prevFilterKey) layoutChanged = true;
     updateCardsInPlace();
 
     // Sync escalator select value
@@ -2329,10 +2387,14 @@
     }
 
     // Roster seat pills
-    updateRosterPills();
+    if (updateRosterPills()) layoutChanged = true;
 
     // Validation banner for Max mode with 1 seat
     const maxSingleSeat = state.entropyLevel === "max" && state.ideators.length === 1;
+    if (maxSingleSeat !== lastMaxSingleSeat) {
+      lastMaxSingleSeat = maxSingleSeat;
+      layoutChanged = true;
+    }
     const valBanner = document.getElementById("validation-banner");
     valBanner.hidden = !maxSingleSeat;
     if (maxSingleSeat) {
@@ -2373,8 +2435,8 @@
         ? notes.join(" · ")
         : "Only currently available models & thinking levels are shown.";
     }
-    footerStatus.className = statusClass;
-    footerStatus.textContent = statusMsg;
+    if (footerStatus.className !== statusClass) footerStatus.className = statusClass;
+    if (footerStatus.textContent !== statusMsg) footerStatus.textContent = statusMsg;
 
     // Launch CTA
     const launchBtn = document.getElementById("btn-launch");
@@ -2382,20 +2444,30 @@
       ? "Launching…"
       : `Launch swarm (${state.ideators.length} + 1)`;
     const launchDisabled = !canLaunch();
-    if (launchBtnInstance && typeof launchBtnInstance.setLabel === "function") {
-      launchBtnInstance.setLabel(launchLabel);
-      launchBtnInstance.setDisabled(launchDisabled);
-    } else {
-      launchBtn.textContent = launchLabel;
-      launchBtn.disabled = launchDisabled;
-    }
-    if (GLG && typeof GLG.getOpticalTier === "function" && GLG.getOpticalTier() === "webgl2") {
-      launchBtn.setAttribute("data-glg-webgl-active", launchDisabled ? "false" : "true");
+    if (launchLabel !== lastLaunchLabel || launchDisabled !== lastLaunchDisabled) {
+      lastLaunchLabel = launchLabel;
+      lastLaunchDisabled = launchDisabled;
+      if (launchBtnInstance && typeof launchBtnInstance.setLabel === "function") {
+        launchBtnInstance.setLabel(launchLabel);
+        launchBtnInstance.setDisabled(launchDisabled);
+      } else {
+        launchBtn.textContent = launchLabel;
+        launchBtn.disabled = launchDisabled;
+      }
+      if (GLG && typeof GLG.getOpticalTier === "function" && GLG.getOpticalTier() === "webgl2") {
+        launchBtn.setAttribute("data-glg-webgl-active", launchDisabled ? "false" : "true");
+      }
+      layoutChanged = true;
     }
 
     // Fallback command box
     const fallbackBox = document.getElementById("fallback-box");
-    if (state.fallbackCommand) {
+    const fallbackVisible = Boolean(state.fallbackCommand);
+    if (fallbackVisible !== lastFallbackVisible) {
+      lastFallbackVisible = fallbackVisible;
+      layoutChanged = true;
+    }
+    if (fallbackVisible) {
       fallbackBox.hidden = false;
       document.getElementById("fallback-pre").textContent = state.fallbackCommand;
       document.getElementById("btn-copy-fallback").textContent = state.copied
@@ -2406,13 +2478,13 @@
     }
 
     // Ensure travelling glass lens aligns once selector becomes visible.
-    if (wasHidden || justHydrated) {
+    if (wasHidden || justHydrated || justMounted) {
       requestAnimationFrame(() => {
         syncModeTabs(true);
-        notifyOpticsLayoutChanged(true);
+        notifyOpticsLayoutChanged(false);
         reportSize();
       });
-    } else {
+    } else if (layoutChanged) {
       notifyOpticsLayoutChanged(false);
       reportSize();
     }

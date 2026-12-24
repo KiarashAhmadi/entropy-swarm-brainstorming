@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Reproducible local build script for prebundling Vanilla Google Liquid Glass
- * assets into single offline-ready CSS and IIFE JS files for the Entropy Swarm MCP App.
+ * Reproducible local build script for prebundling the used subset of Vanilla
+ * Google Liquid Glass assets into single offline-ready CSS and IIFE JS files
+ * for the Entropy Swarm MCP App.
  *
  * Bundles verbatim unmodified resources from KiarashAhmadi/kas-design
  * (`skills/google-liquid-glass/resources/`) with zero runtime dependencies and zero
- * external network requests.
+ * external network requests. Imports only the symbols and stylesheets used by
+ * `model-selector.html` (`tokens.css` + `actions.css`, `GlassButton` + `GlassTabs`,
+ * and core optical/motion helpers) so esbuild tree-shakes unused components.
  *
  * Usage:
  *   node plugins/entropy-swarm/mcp/vendor/google-liquid-glass/build.mjs \
@@ -66,43 +69,53 @@ function runEsbuild(args) {
 function main() {
   const { source } = parseArgs(process.argv.slice(2));
   const coreEntry = path.join(source, 'core', 'index.js');
-  const componentsEntry = path.join(source, 'components', 'index.js');
-  const cssEntry = path.join(source, 'components', 'components.css');
+  const actionsEntry = path.join(source, 'components', 'actions.js');
+  const tokensCss = path.join(source, 'tokens.css');
+  const actionsCss = path.join(source, 'components', 'actions.css');
 
-  for (const required of [
-    coreEntry,
-    componentsEntry,
-    cssEntry,
-    path.join(source, 'tokens.css'),
-    path.join(source, 'components', 'actions.css'),
-    path.join(source, 'components', 'inputs.css'),
-    path.join(source, 'components', 'overlays.css'),
-  ]) {
+  for (const required of [coreEntry, actionsEntry, tokensCss, actionsCss]) {
     if (!fs.existsSync(required)) {
       throw new Error(`Missing required Google Liquid Glass source file: ${required}`);
     }
   }
 
   const commit = getSourceCommit(source);
-  const banner = `/* Google Liquid Glass (KiarashAhmadi/kas-design @ ${commit}) — bundled verbatim from skills/google-liquid-glass/resources/ */`;
+  const banner = `/* Google Liquid Glass (KiarashAhmadi/kas-design @ ${commit}) — trimmed verbatim bundle from skills/google-liquid-glass/resources/ */`;
 
   const outJs = path.join(__dirname, 'google-liquid-glass.bundle.js');
   const outCss = path.join(__dirname, 'google-liquid-glass.bundle.css');
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glg-bundle-'));
   const entryPath = path.join(tmpDir, 'entry.js');
+  const cssEntryPath = path.join(tmpDir, 'entry.css');
 
   try {
     const entryCode = [
-      `export * from ${JSON.stringify(coreEntry)};`,
-      `export * from ${JSON.stringify(componentsEntry)};`,
+      `export {`,
+      `  GOOGLE_SEED_PRESETS,`,
+      `  getEngineStats,`,
+      `  getOpticalEngine,`,
+      `  getOpticalTier,`,
+      `  initGoogleLiquidGlass,`,
+      `  invalidateBackdrop,`,
+      `  prefersReducedMotion,`,
+      `} from ${JSON.stringify(coreEntry)};`,
+      `export { GlassButton, GlassTabs } from ${JSON.stringify(actionsEntry)};`,
       '',
     ].join('\n');
     fs.writeFileSync(entryPath, entryCode, 'utf8');
 
+    const cssEntryCode = [
+      `@import ${JSON.stringify(tokensCss)};`,
+      `@import ${JSON.stringify(actionsCss)};`,
+      '',
+    ].join('\n');
+    fs.writeFileSync(cssEntryPath, cssEntryCode, 'utf8');
+
     runEsbuild([
       entryPath,
       '--bundle',
+      '--tree-shaking=true',
       '--format=iife',
       '--global-name=GoogleLiquidGlass',
       '--platform=browser',
@@ -113,7 +126,7 @@ function main() {
     ]);
 
     runEsbuild([
-      cssEntry,
+      cssEntryPath,
       '--bundle',
       '--minify',
       `--banner:css=${banner}`,

@@ -1778,10 +1778,18 @@ class TestSelectorUI(unittest.TestCase):
                 // Wide viewport overflow check
                 const wideOverflow = ctx.doc.documentElement.scrollWidth - ctx.doc.documentElement.clientWidth;
 
-                // Clean teardown via ui/resource-teardown.
-                // Upstream GLG destroys all surfaces (surfaceCount -> 0) and schedules a final clear
-                // frame plus a 16ms/32ms debounced backdrop-snapshot capture on DOM/seed removal;
-                // once those drain (~100ms), RAF stays idle with zero subsequent frames rendered.
+                // Verify Launch suspends WebGL2 canvas/context while collapsed, and Edit roster restores it
+                ctx.doc.getElementById("btn-launch").click();
+                await ctx.sleep(250);
+                const launchedCanvasCount = ctx.doc.querySelectorAll("canvas").length;
+                const launchedStats = GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
+                ctx.doc.getElementById("btn-edit-roster").click();
+                await ctx.sleep(200);
+                await waitEngineIdle(60);
+                const resumedCanvasCount = ctx.doc.querySelectorAll("canvas").length;
+                const resumedLens = measureLens();
+
+                // Clean teardown via ui/resource-teardown releases WebGL2 canvas, context, and snapshotter.
                 const teardownRes = await ctx.sendHostRequest("ui/resource-teardown", {{}});
                 await ctx.sleep(200);
                 await waitEngineIdle(30);
@@ -1810,6 +1818,10 @@ class TestSelectorUI(unittest.TestCase):
                   stackingTraps,
                   minBtnGap,
                   wideOverflow,
+                  launchedCanvasCount,
+                  launchedStats,
+                  resumedCanvasCount,
+                  resumedLens,
                   canvasAfterTeardown,
                   framesAfterTeardown1,
                   statsAfterTeardown,
@@ -1829,13 +1841,23 @@ class TestSelectorUI(unittest.TestCase):
         self.assertEqual(webgl_data["teardownRes"], {})
         self.assertEqual(webgl_data["opticalTier"], "webgl2")
 
-        # Single WebGL2 canvas invariant across all interactions, theme switches, and teardown
+        # Launch suspends WebGL2 while collapsed; Edit roster restores canvas and aligned lens
+        self.assertEqual(webgl_data["launchedCanvasCount"], 0)
+        self.assertIsNotNone(webgl_data["launchedStats"])
+        self.assertEqual(webgl_data["launchedStats"]["contextCount"], 0)
+        self.assertEqual(webgl_data["launchedStats"]["surfaceCount"], 0)
+        self.assertEqual(webgl_data["resumedCanvasCount"], 1)
+        self.assertIsNotNone(webgl_data["resumedLens"])
+        self.assertLessEqual(abs(webgl_data["resumedLens"]["dx"]), 1)
+
+        # Single WebGL2 canvas invariant across interactions & theme switches; 0 after full teardown
         self.assertEqual(webgl_data["lightAudit"]["canvasCount"], 1)
         self.assertEqual(webgl_data["darkAudit"]["canvasCount"], 1)
         self.assertEqual(webgl_data["lightOnlyAudit"]["canvasCount"], 1)
         self.assertEqual(webgl_data["darkOnlyAudit"]["canvasCount"], 1)
-        self.assertEqual(webgl_data["canvasAfterTeardown"], 1)
+        self.assertEqual(webgl_data["canvasAfterTeardown"], 0)
         self.assertIsNotNone(webgl_data["statsAfterTeardown"])
+        self.assertEqual(webgl_data["statsAfterTeardown"]["contextCount"], 0)
         self.assertEqual(webgl_data["statsAfterTeardown"]["surfaceCount"], 0)
         self.assertFalse(
             webgl_data["statsAfterTeardown"]["rafActive"],

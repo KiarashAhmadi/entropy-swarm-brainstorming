@@ -806,6 +806,17 @@ def handle_present_shortlist(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_HTML_CACHE: dict[str, tuple[tuple[tuple[str, int, int], ...], str]] = {}
+
+
+def _stat_signature(paths: tuple[Path, ...]) -> tuple[tuple[str, int, int], ...]:
+    sig: list[tuple[str, int, int]] = []
+    for p in paths:
+        st = p.stat()
+        sig.append((str(p), st.st_mtime_ns, st.st_size))
+    return tuple(sig)
+
+
 def _inline_glg_assets(html: str) -> str:
     if GLG_CSS_PLACEHOLDER in html:
         css = GLG_BUNDLE_CSS_PATH.read_text(encoding="utf-8")
@@ -828,12 +839,29 @@ def _inline_glg_assets(html: str) -> str:
 
 def read_app_html() -> str:
     html_path = Path(os.environ.get("ENTROPY_SWARM_SELECTOR_HTML") or DEFAULT_HTML_PATH)
-    return _inline_glg_assets(html_path.read_text(encoding="utf-8"))
+    deps: list[Path] = [html_path]
+    if GLG_BUNDLE_CSS_PATH.is_file():
+        deps.append(GLG_BUNDLE_CSS_PATH)
+    if GLG_BUNDLE_JS_PATH.is_file():
+        deps.append(GLG_BUNDLE_JS_PATH)
+    sig = _stat_signature(tuple(deps))
+    cached = _HTML_CACHE.get("selector")
+    if cached is not None and cached[0] == sig:
+        return cached[1]
+    rendered = _inline_glg_assets(html_path.read_text(encoding="utf-8"))
+    _HTML_CACHE["selector"] = (sig, rendered)
+    return rendered
 
 
 def read_shortlist_html() -> str:
     html_path = Path(os.environ.get("ENTROPY_SWARM_SHORTLIST_HTML") or DEFAULT_SHORTLIST_HTML_PATH)
-    return html_path.read_text(encoding="utf-8")
+    sig = _stat_signature((html_path,))
+    cached = _HTML_CACHE.get("shortlist")
+    if cached is not None and cached[0] == sig:
+        return cached[1]
+    rendered = html_path.read_text(encoding="utf-8")
+    _HTML_CACHE["shortlist"] = (sig, rendered)
+    return rendered
 
 
 def send_message(msg: dict[str, Any]) -> None:
