@@ -61,14 +61,14 @@ python3 -m unittest discover -s tests -p 'test_shortlist_ui.py' -v
 python3 -m unittest discover -s tests -p 'test_liquid_glass.py' -v
 ```
 
-`test_liquid_glass.py` measures the model selector in Chrome: refraction of a moving backdrop, spring motion and rest, the Launch pill's droplet and phases, lens reuse, sizes, text contrast against captured pixels, and the solid fallbacks. It does not measure frame rate, which needs real graphics hardware.
+`test_liquid_glass.py` measures the model selector in Chrome: refraction, spring motion, a resting lens that needs no live filter and looks the same as the moving one, the Launch pill's droplet and phases, layout density, text contrast against captured pixels, and the solid fallbacks. It does not measure frame rate, which needs real graphics hardware.
 
 ## Contents
 
 - `plugin.json` — Plugin manifest (`v0.2.0`)
 - `mcp_config.json` — Registers the zero-dependency `selector` MCP App server (`open_model_selector` and `present_shortlist` eager)
 - `mcp/server.py` — Stdio MCP server (model selector catalog/filtering, `save_selection`, and `present_shortlist` validation/rendering)
-- `mcp/model-selector.html` — Inline theme-adaptive visual model selector UI (SEP-1865 MCP App). It follows the [Google Liquid Glass](https://github.com/KiarashAhmadi/kas-design) design specification with its own dependency-free glass: an SVG displacement filter on `backdrop-filter`, which bends live content in Chromium. Other browsers, blocked `data:` images, and reduced transparency get the design's solid forms.
+- `mcp/model-selector.html` — Inline theme-adaptive visual model selector UI (SEP-1865 MCP App). It follows the [Google Liquid Glass](https://github.com/KiarashAhmadi/kas-design) design specification with its own dependency-free glass: an SVG displacement filter that bends the live backdrop in Chromium while the mode lens moves, and a still copy of it at rest, so scrolling the conversation never re-runs the filter. Other browsers, blocked `data:` images, and reduced transparency get the design's solid forms.
 - `mcp/shortlist.html` — Inline theme-adaptive 3-idea shortlist UI with Compare, Copy brief, and follow-up actions (SEP-1865 MCP App)
 - `assets/logo.svg` — Plugin icon
 - `skills/entropy-swarm/SKILL.md` — Swarm orchestration protocol and follow-up routing

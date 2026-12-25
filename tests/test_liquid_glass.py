@@ -82,7 +82,14 @@ class TestLiquidGlass(unittest.TestCase):
             page.settle()
             yield page
 
-    # ── Live refraction ──
+    # ── Refraction ──
+
+    def _hold_live(self, page: ChromePage) -> None:
+        """Keep the resting lens on the live backdrop, as it is while it moves."""
+        page.js(
+            "const lens = doc.getElementById('mode-lens'), still = doc.getElementById('mode-lens-still');"
+            " lens.style.backdropFilter = still.style.filter; still.hidden = true; await sleep(60);"
+        )
 
     def _line_seen_at(self, page: ChromePage, line: float) -> tuple[float, list[float]]:
         """Put a 2px black line `line` px from the lens's left edge; return where it appears, and per channel."""
@@ -104,31 +111,54 @@ class TestLiquidGlass(unittest.TestCase):
             centers.append(sum((lo + i + 0.5) / SCALE * d for i, d in enumerate(dark)) / sum(dark))
         return sum(centers) / 3, centers
 
-    def test_lens_bends_the_live_backdrop_at_the_rim_only(self) -> None:
-        with self.open() as page:
-            page.js(
-                "for (const n of doc.querySelectorAll('.mode-tab > *')) n.style.visibility = 'hidden';"
-            )
-            # Only the backdrop moves between these captures.
-            rim = [self._line_seen_at(page, line) for line in (5, 6, 7)]
-            center = [self._line_seen_at(page, line) for line in (30, 31, 32, 40)]
+    def test_lens_bends_its_backdrop_at_the_rim_only(self) -> None:
+        for state in ("still", "live"):
+            with self.subTest(state=state), self.open() as page:
+                page.js(
+                    "for (const n of doc.querySelectorAll('.mode-tab > *')) n.style.visibility = 'hidden';"
+                )
+                if state == "live":
+                    self._hold_live(page)
+                # Only the backdrop moves between these captures.
+                rim = [self._line_seen_at(page, line) for line in (5, 6, 7)]
+                center = [self._line_seen_at(page, line) for line in (30, 31, 32, 40)]
 
-        for (seen, channels), actual in zip(rim, (5, 6, 7)):
-            self.assertLess(seen, actual - 0.4, "A line under the rim must be displaced")
-            self.assertGreater(channels[0] - channels[2], 0.1, "The rim must separate red from blue")
-            self.assertLess(channels[0] - channels[2], 2, "Color separation must stay subtle")
-        self.assertGreater(5 - rim[0][0], 7 - rim[2][0], "Bending must fade toward the center")
-        self.assertLess(rim[0][0], rim[1][0])
-        self.assertLess(rim[1][0], rim[2][0])
+                for (seen, channels), actual in zip(rim, (5, 6, 7)):
+                    self.assertLess(seen, actual - 0.4, "A line under the rim must be displaced")
+                    self.assertGreater(channels[0] - channels[2], 0.1, "The rim must separate red from blue")
+                    self.assertLess(channels[0] - channels[2], 2, "Color separation must stay subtle")
+                self.assertGreater(5 - rim[0][0], 7 - rim[2][0], "Bending must fade toward the center")
+                self.assertLess(rim[0][0], rim[1][0])
+                self.assertLess(rim[1][0], rim[2][0])
 
-        for (seen, channels), actual in zip(center, (30, 31, 32, 40)):
-            self.assertAlmostEqual(seen, actual, delta=0.3, msg="The center must track the backdrop undistorted")
-            self.assertLess(max(channels) - min(channels), 0.1, "No color fringe in the center")
+                for (seen, channels), actual in zip(center, (30, 31, 32, 40)):
+                    self.assertAlmostEqual(seen, actual, delta=0.3, msg="The center must track the backdrop undistorted")
+                    self.assertLess(max(channels) - min(channels), 0.1, "No color fringe in the center")
+
+    def test_the_lens_looks_the_same_when_it_comes_to_rest(self) -> None:
+        for theme, context in (("light", LIGHT_HOST_CONTEXT), ("dark", DARK_HOST_CONTEXT)):
+            with self.open(context=context) as page:
+                for tab in ("quick", "high", "max"):
+                    page.js(f"doc.getElementById('tab-{tab}').click();")
+                    page.settle()
+                    box = page.box(LENS)
+                    still = page.capture(box)
+                    self._hold_live(page)
+                    live = page.capture(box)
+                    page.js("doc.getElementById('mode-lens-still').hidden = false;")
+                    diffs = sorted(
+                        max(abs(a - b) for a, b in zip(still.at(x, y), live.at(x, y)))
+                        for x in range(live.width) for y in range(live.height)
+                    )
+                    with self.subTest(theme=theme, tab=tab):
+                        self.assertLess(sum(diffs) / len(diffs), 1.5)
+                        self.assertLess(diffs[int(len(diffs) * 0.98)], 12)
 
     def test_lens_bends_the_label_it_passes_but_not_its_own(self) -> None:
         with self.open() as page:
             page.js("doc.getElementById('tab-max').click();")
             page.settle()
+            self._hold_live(page)
             box = page.box("#tab-high > span")
 
             def dark_pixels() -> int:
@@ -158,24 +188,28 @@ class TestLiquidGlass(unittest.TestCase):
         self.assertGreater(rims[0][0], rims[0][2] + 80)
         self.assertGreater(rims[1][2], rims[1][0] + 80)
 
-    def test_glass_is_scarce_and_never_nested(self) -> None:
+    # ── Motion and rest ──
+
+    def test_the_backdrop_is_filtered_only_while_the_lens_moves(self) -> None:
+        """A live backdrop filter runs again on every frame the conversation scrolls, which stalls it."""
         with self.open() as page:
-            share, nested, filters = page.js(
+            rest, moving, after = page.js(
                 """
-                const glass = [...doc.querySelectorAll(".glass")];
-                const area = (el) => el.offsetWidth * el.offsetHeight;
-                return [
-                  glass.reduce((sum, el) => sum + area(el), 0) / area(doc.body),
-                  glass.filter((el) => el.parentElement.closest(".glass")).length,
+                const read = () => [
                   [...doc.querySelectorAll("*")].filter((el) => win.getComputedStyle(el).backdropFilter !== "none").map((el) => el.id),
+                  doc.getElementById("mode-lens-still").hidden,
                 ];
+                const rest = read();
+                doc.getElementById("tab-max").click();
+                await sleep(80);
+                const moving = read();
+                await sleep(1000);
+                return [rest, moving, read()];
                 """
             )
-        self.assertLess(share, 0.33)
-        self.assertEqual(nested, 0)
-        self.assertEqual(filters, ["mode-lens", "launch-glass"])
-
-    # ── Motion and rest ──
+        self.assertEqual(rest, [[], False])
+        self.assertEqual(moving, [["mode-lens"], True])
+        self.assertEqual(after, rest)
 
     def test_lens_travels_on_a_spring_then_everything_stops(self) -> None:
         with self.open() as page:
@@ -268,7 +302,7 @@ class TestLiquidGlass(unittest.TestCase):
               phase: b.dataset.phase, label: b.textContent.trim(), busy: b.getAttribute("aria-busy"),
               // The outline has a second and third part once the droplet and its neck show
               parts: glass.style.clipPath.split("M").length - 1,
-              lens: glass.style.backdropFilter, width: b.offsetWidth, height: b.offsetHeight,
+              width: b.offsetWidth, height: b.offsetHeight,
               announced: doc.getElementById("live-announcer").textContent,
               summary: !doc.getElementById("view-launched").hidden,
             };
@@ -277,7 +311,6 @@ class TestLiquidGlass(unittest.TestCase):
 
     def test_launch_buds_a_droplet_while_working_then_confirms(self) -> None:
         with self.open(hold_reply=True) as page:
-            page.js("await sleep(600);")  # The droplet's lenses are drawn in idle time
             idle = self._launch_state(page)
             page.js("doc.getElementById('btn-launch').click();")
             page.js("await sleep(700);")
@@ -290,16 +323,15 @@ class TestLiquidGlass(unittest.TestCase):
             page.js("await sleep(600);")
             done = self._launch_state(page)
 
-        self.assertEqual((idle["phase"], idle["parts"], idle["height"]), ("idle", 1, 48))
+        self.assertEqual((idle["phase"], idle["parts"], idle["height"]), ("idle", 1, 40))
         self.assertEqual((working["phase"], working["label"], working["busy"]), ("working", "Launching…", "true"))
         self.assertEqual(working["parts"], 3, "The droplet must stay joined by its neck")
-        self.assertNotEqual(working["lens"], idle["lens"], "The bevel must follow the joined outline")
         self.assertAlmostEqual(working["width"], idle["width"], delta=1)
         blue = [r + 60 < b for r, _, b in (row.at(col, 0) for col in range(row.width))]
-        self.assertFalse(any(blue[: 14 * SCALE]), "Nothing shows beyond the droplet")
-        self.assertTrue(all(blue[17 * SCALE : 22 * SCALE] + blue[52 * SCALE :]), "Droplet, neck, and pill are one shape")
+        self.assertFalse(any(blue[: 22 * SCALE]), "Nothing shows beyond the droplet")
+        self.assertTrue(all(blue[26 * SCALE : 31 * SCALE] + blue[50 * SCALE :]), "Droplet, neck, and pill are one shape")
         for got, page_color in zip(corner, (248, 250, 253)):
-            self.assertAlmostEqual(got, page_color, delta=6, msg="No glass may show outside the outline")
+            self.assertAlmostEqual(got, page_color, delta=6, msg="No color may show outside the outline")
         self.assertEqual((succeeded["phase"], succeeded["label"], succeeded["parts"]), ("succeeded", "Launched", 1))
         self.assertEqual(succeeded["announced"], "Swarm launched.")
         self.assertFalse(succeeded["summary"])
@@ -357,7 +389,6 @@ class TestLiquidGlass(unittest.TestCase):
 
     def test_repeated_use_does_not_pile_up_lenses(self) -> None:
         with self.open() as page:
-            page.js("await sleep(800);")
             before, after = page.js(
                 """
                 const count = () => [doc.querySelectorAll("#lens-filters filter").length, doc.querySelectorAll("*").length];
@@ -377,13 +408,13 @@ class TestLiquidGlass(unittest.TestCase):
                 return [before, count()];
                 """
             )
-        self.assertEqual(before[0], 8, "One lens for the tabs, seven stages for the droplet")
+        self.assertEqual(before[0], 1, "One lens, for the tabs")
         self.assertEqual(after, before)
 
     # ── Dimensions ──
 
-    def test_sizes_match_the_design_values(self) -> None:
-        with self.open() as page:
+    def test_layout_is_dense(self) -> None:
+        with self.open(width=752) as page:  # A 720 px card, as in a conversation
             sizes = page.js(
                 """
                 const css = (sel, ...props) => {
@@ -391,24 +422,43 @@ class TestLiquidGlass(unittest.TestCase):
                   return props.map((p) => s.getPropertyValue(p));
                 };
                 const height = (sel) => doc.querySelector(sel).offsetHeight;
-                const pair = doc.querySelectorAll(".card.selected .stepper .step-btn");
-                const [a, b] = [...pair].map((el) => el.getBoundingClientRect());
+                const rows = (el) => new Set([...el.children].map((c) => c.offsetTop)).size;
                 return {
                   toolbar: [...doc.querySelectorAll(".toolbar .btn:not([hidden]), .toolbar .btn-group")].map((el) => el.offsetHeight),
+                  toolbarRows: rows(doc.querySelector(".toolbar")),
                   tabs: [height(".mode-tabs"), height(".mode-tab")], chip: height(".chip"), field: height(".field"),
-                  group: css(".btn-group", "padding-top", "column-gap"), card: css(".card", "padding-top", "border-top-left-radius"),
-                  check: css(".check", "width", "border-top-left-radius"), counter: [a.width, a.height, b.left - a.right],
+                  columns: css(".grid", "grid-template-columns")[0].split(" ").length,
+                  card: css(".card", "padding-top", "border-top-left-radius"),
+                  cardHeight: Math.max(...[...doc.querySelectorAll(".card:not(.selected)")].map(
+                    (c) => c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().top + 10)),
+                  levelRows: Math.max(...[...doc.querySelectorAll(".card:not(.selected) .levels")].map(rows)),
+                  counter: [...doc.querySelectorAll(".card.selected .step-btn")].slice(0, 2).map((el) => el.offsetHeight),
                 };
                 """
             )
+        self.assertLessEqual(sizes.pop("cardHeight"), 72)
         self.assertEqual(
             sizes,
             {
-                "toolbar": [40, 40, 40], "tabs": [40, 32], "chip": 32, "field": 56,
-                "group": ["4px", "2px"], "card": ["20px", "20px"],
-                "check": ["20px", "4px"], "counter": [40, 40, 4],
+                "toolbar": [32, 32, 32], "toolbarRows": 1, "tabs": [40, 32], "chip": 32, "field": 44,
+                "columns": 3, "card": ["10px", "12px"], "levelRows": 1, "counter": [24, 24],
             },
         )
+
+    def test_height_is_reported_without_animation_frames(self) -> None:
+        """Chrome gives no frames to a card outside the viewport; its height must be right before it scrolls in."""
+        frozen = "<head><script>window.requestAnimationFrame = () => 1;</script>"
+        original = self.html
+        try:
+            type(self).html = original.replace("<head>", frozen, 1)
+            with self.open(live=False) as page:
+                frame, root = page.js(
+                    "return [frame.clientHeight, doc.getElementById('root').getBoundingClientRect().height];"
+                )
+        finally:
+            type(self).html = original
+        self.assertGreater(root, 400)
+        self.assertAlmostEqual(frame, root, delta=3)
 
     def test_counter_is_a_spin_button(self) -> None:
         with self.open() as page:

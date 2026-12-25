@@ -53,6 +53,8 @@
       0 4px 12px light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.45)),
       0 16px 36px light-dark(rgb(15 23 42 / 0.1), rgb(0 0 0 / 0.36));
 
+    /* Controls on a card, controls on the page, the tab track, and Launch */
+    --row-mini: 22px;
     --row-compact: 32px;
     --row-default: 40px;
 
@@ -135,14 +137,14 @@
   }
 
   .app {
-    padding: 16px;
+    padding: 14px 16px;
     min-width: 0;
   }
 
   .selector-shell {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
   }
 
@@ -159,16 +161,16 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: var(--row-default);
+    height: var(--row-compact);
     margin: 0;
-    padding: 0 20px;
+    padding: 0 12px;
     border: 0;
     border-radius: 9999px;
     background-color: color-mix(in srgb, currentColor var(--state), var(--fill));
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1;
-    letter-spacing: 0.007em;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     cursor: pointer;
     transition: background-color var(--fast), color var(--fast), box-shadow var(--fast);
@@ -209,11 +211,7 @@
   }
 
   .chip {
-    height: var(--row-compact);
-    padding: 0 12px;
     color: var(--on-surface-variant);
-    font-size: 12px;
-    letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -236,19 +234,17 @@
   .btn-group {
     display: inline-flex;
     gap: 2px;
-    padding: 4px;
+    padding: 2px;
     border-radius: 9999px;
     background: var(--surface-high);
   }
 
   .segment {
-    height: calc(var(--row-default) - 8px);
-    padding: 0 12px;
+    height: calc(var(--row-compact) - 4px);
+    padding: 0 9px;
     border-radius: 8px;
     color: var(--on-surface-variant);
-    font-size: 12px;
-    letter-spacing: 0.02em;
-    transition: background-color var(--fast), color var(--fast), border-radius 380ms var(--spatial);
+    transition: background-color var(--fast), color var(--fast);
   }
 
   .segment:first-child {
@@ -261,23 +257,22 @@
     border-end-end-radius: 9999px;
   }
 
-  .segment[aria-pressed="true"] {
-    --fill: var(--secondary-container);
-    border-radius: 9999px;
-    color: var(--on-secondary-container);
-  }
-
   /* ── Glass ──
-     The script gives .glass a backdrop-filter that bends the live pixels behind it, and sets
-     data-glass="live" once every lens is ready. Until then, and wherever glass cannot or should
-     not run (data-glass="off"), each material shows its solid form.
-     .light marks the element that moves and catches the light. */
+     While the lens moves, the script gives .glass a backdrop-filter that bends the live pixels
+     behind it. At rest, .lens-still takes over with the same filter over a copy of the track, which
+     is drawn once and then scrolls for free. The script sets data-glass="live" once the lens is
+     ready. Until then, and wherever glass cannot or should not run (data-glass="off"), each
+     material shows its solid form. .light marks the element that moves and catches the light. */
   .light {
     will-change: transform;
   }
 
   [data-glass="off"] .glass {
     backdrop-filter: none !important;
+  }
+
+  [data-glass="off"] .lens-still {
+    display: none;
   }
 
   .light::before,
@@ -338,6 +333,14 @@
     background: var(--surface-high);
   }
 
+  /* The track's own artwork, which the script lines up with the track itself */
+  .lens-still {
+    position: absolute;
+    z-index: 1;
+    background: inherit;
+    pointer-events: none;
+  }
+
   .mode-lens {
     position: absolute;
     top: 0;
@@ -363,14 +366,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     height: calc(var(--row-default) - 8px);
-    padding: 0 16px;
+    padding: 0 12px;
     border: 0;
     border-radius: 9999px;
     background-color: transparent;
     color: var(--on-surface);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -390,18 +393,20 @@
     background-color: color-mix(in srgb, currentColor 8%, transparent);
   }
 
-  /* Launch: the screen's one asynchronous commit, an action pill in tinted glass. While it works,
-     a droplet buds from its leading end. The button is the pill and carries the springs; the
-     glass is one surface behind it, wide enough for both, which the script clips to their outline. */
+  /* Launch: the screen's one asynchronous commit, a tinted action pill. While it works, a droplet
+     buds from its leading end. The button is the pill and carries the springs; its color is one
+     surface behind it, wide enough for both, which the script clips to their outline. */
   .launch {
     --role: var(--primary);
     --fill: var(--role);
-    --bud-room: 48px;
+    --bud-room: 36px;
     min-width: 112px;
-    height: 48px;
+    height: var(--row-default);
+    padding: 0 18px;
     background: none;
     box-shadow: var(--elevation-1);
     color: var(--on-primary);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -459,17 +464,13 @@
     opacity: 1;
   }
 
-  .launch:disabled .launch-glass {
-    backdrop-filter: none !important;
-  }
-
   /* Progress rides on the droplet */
   .launch-progress {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    width: 24px;
-    height: 24px;
+    top: calc(50% - 10px);
+    left: calc(var(--row-default) / 2 - 10px);
+    width: 20px;
+    height: 20px;
     opacity: 0;
   }
 
@@ -508,7 +509,7 @@
     margin: 0;
     font-size: 16px;
     font-weight: 500;
-    line-height: 1.5;
+    line-height: 1.3;
     letter-spacing: 0.005em;
   }
 
@@ -524,12 +525,13 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
-    padding: 0 12px;
+    height: 24px;
+    padding: 0 10px;
     border-radius: 9999px;
     background: var(--surface-high);
+    font-size: 11.5px;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -567,18 +569,18 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 16px 24px;
-    padding: 20px;
-    border-radius: 20px;
+    gap: 12px 20px;
+    padding: 12px 14px;
+    border-radius: 16px;
     background: var(--surface-low);
-    box-shadow: var(--elevation-1);
+    box-shadow: inset 0 0 0 1px var(--outline-variant);
   }
 
   .mode-control-col {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -592,7 +594,7 @@
   .strategy-panel {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
     border-radius: 8px;
   }
@@ -607,7 +609,7 @@
 
   .strategy-headline {
     margin: 0;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 500;
   }
 
@@ -644,7 +646,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 24px;
+    gap: 10px 16px;
   }
 
   .toolbar-group {
@@ -655,11 +657,11 @@
     min-width: 0;
   }
 
-  /* ── Model catalog: tonal cards ── */
+  /* ── Model catalog ── */
   .catalog-container {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
   }
 
@@ -667,7 +669,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     font-weight: 500;
     letter-spacing: 0.02em;
     color: var(--on-surface-variant);
@@ -680,19 +682,19 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    gap: 8px;
   }
 
   .card {
-    --card: var(--surface-low);
+    --card: light-dark(var(--surface-lowest), var(--surface-low));
     --state: 0%;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 20px;
-    border-radius: 20px;
-    box-shadow: var(--elevation-1);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--outline-variant);
     background-color: color-mix(in srgb, var(--on-surface) var(--state), var(--card));
     transition: background-color var(--fast);
     cursor: pointer;
@@ -701,19 +703,12 @@
   }
 
   .card:hover {
-    --state: 8%;
+    --state: 4%;
   }
 
   .card.selected {
-    --card: light-dark(#d3e3fd, #12305f);
-  }
-
-  .card.selected .btn-group {
-    background: var(--surface-lowest);
-  }
-
-  .card.selected .step-btn:enabled {
-    --fill: var(--surface-lowest);
+    --card: light-dark(#e6effe, #14284b);
+    box-shadow: inset 0 0 0 1.5px var(--primary);
   }
 
   .card-top {
@@ -728,10 +723,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 2px var(--on-surface-variant);
+    box-shadow: inset 0 0 0 1.5px var(--on-surface-variant);
     color: var(--on-primary);
     flex: none;
     transition: background-color var(--fast), box-shadow var(--fast);
@@ -746,7 +741,7 @@
 
   .card.selected .check {
     background: var(--primary);
-    box-shadow: inset 0 0 0 2px var(--primary);
+    box-shadow: none;
   }
 
   .card.selected .check path {
@@ -756,7 +751,7 @@
 
   .model-name {
     flex: 1 1 auto;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -774,6 +769,11 @@
     color: var(--on-surface-variant);
   }
 
+  .quota .dot {
+    width: 6px;
+    height: 6px;
+  }
+
   .q-high { background: var(--tertiary); }
   .q-mid  { background: #d97706; }
   .q-low  { background: var(--error); }
@@ -781,38 +781,70 @@
 
   .card-bottom {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
   }
 
-  /* Counter: the value beside a coupled pair of buttons. It repeats on every selected card, so
-     the pair is tonal rather than glass. */
+  .levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .levels .segment {
+    --fill: var(--surface-high);
+    height: var(--row-mini);
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .levels .segment[aria-pressed="true"] {
+    --fill: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+
+  .card.selected .levels .segment {
+    --fill: var(--surface-lowest);
+  }
+
+  .card.selected .levels .segment[aria-pressed="true"] {
+    --fill: var(--primary);
+    color: var(--on-primary);
+  }
+
+  /* Counter. It repeats on every selected card, so it is tonal rather than glass. */
   .stepper {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    margin-inline-start: auto;
+    flex: none;
+    border-radius: 8px;
+    background: var(--surface-lowest);
   }
 
   .step-btn {
-    --fill: var(--surface-high);
-    width: var(--row-default);
+    width: calc(var(--row-mini) + 2px);
+    height: calc(var(--row-mini) + 2px);
     padding: 0;
+    border-radius: 8px;
   }
 
   .step-btn .icon {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .stepper .step-btn:disabled {
+    --fill: transparent;
   }
 
   .step-val {
-    min-width: 28px;
-    margin-inline-end: 4px;
-    border-radius: 8px;
-    font-size: 14px;
-    line-height: 28px;
+    min-width: 18px;
+    border-radius: 6px;
+    line-height: var(--row-mini);
     text-align: center;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -839,20 +871,20 @@
   .field input {
     appearance: none;
     width: 100%;
-    height: 56px;
+    height: 44px;
     margin: 0;
-    padding: 22px 16px 6px;
+    padding: 17px 12px 4px;
     border: 0;
     border-radius: 12px;
     background: var(--surface-container);
     box-shadow: inset 0 0 0 1px var(--outline);
-    font-size: 14px;
+    font-size: 13px;
     text-overflow: ellipsis;
     transition: box-shadow var(--fast);
   }
 
   .field select {
-    padding-right: 44px;
+    padding-right: 36px;
     cursor: pointer;
   }
 
@@ -864,10 +896,10 @@
 
   .field label {
     position: absolute;
-    top: 18px;
-    left: 16px;
-    right: 16px;
-    font-size: 14px;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    font-size: 13px;
     line-height: 20px;
     color: var(--on-surface-variant);
     overflow: hidden;
@@ -879,16 +911,16 @@
   }
 
   .field input {
-    padding-right: 56px;
+    padding-right: 44px;
   }
 
   /* A tonal droplet that buds when there is text to clear */
   .field .field-clear {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 32px;
-    height: 32px;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
     color: var(--on-surface-variant);
     transition: background-color var(--fast), opacity var(--fast), visibility var(--fast), scale 380ms var(--spatial);
   }
@@ -901,13 +933,13 @@
 
   .field select ~ label,
   .field input:is(:focus, :not(:placeholder-shown)) ~ label {
-    transform: translateY(-11px) scale(0.75);
+    transform: translateY(-9px) scale(0.8);
   }
 
   .field > .icon {
     position: absolute;
-    top: 18px;
-    right: 14px;
+    top: 12px;
+    right: 10px;
     width: 20px;
     height: 20px;
     color: var(--on-surface-variant);
@@ -919,17 +951,18 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   .roster-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
-    padding: 0 4px 0 12px;
+    height: 26px;
+    padding: 0 3px 0 10px;
     border-radius: 9999px;
     background: var(--surface-high);
+    font-size: 11.5px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     max-width: 100%;
@@ -942,16 +975,16 @@
   }
 
   .roster-pill .step-btn {
-    --fill: transparent;
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
     color: var(--on-surface-variant);
     flex: none;
   }
 
   .roster-pill .icon {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
   }
 
   /* ── Messages ── */
@@ -961,9 +994,9 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 16px;
-    border-radius: 16px;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
   }
 
   .validation-banner {
@@ -1016,7 +1049,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 16px;
+    gap: 8px 12px;
   }
 
   .status-text {
@@ -1032,16 +1065,16 @@
   .actions {
     display: flex;
     justify-content: flex-end;
-    padding-inline-start: 48px;
+    padding-inline-start: 36px;
   }
 
   .fallback-box {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
-    padding: 16px;
-    border-radius: 16px;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
     background: var(--surface-container);
   }
 
@@ -1055,7 +1088,6 @@
   @media (max-width: 660px) {
     .mode-strategy-band {
       grid-template-columns: minmax(0, 1fr);
-      padding: 16px;
     }
 
     .mode-control-col {
@@ -1071,21 +1103,40 @@
     }
   }
 
-  /* Rows move up one step for touch; the smaller ones reach 44 with an unseen margin */
+  /* Rows move up for touch; the smaller ones reach 44 with an unseen margin */
   @media (pointer: coarse) {
     :root {
+      --row-mini: 40px;
       --row-compact: 40px;
       --row-default: 48px;
     }
 
-    :is(.chip, .segment, .mode-tab, .field-clear)::after {
+    :is(.btn, .chip, .segment, .mode-tab, .field-clear)::after {
       content: "";
       position: absolute;
       inset: -2px 0;
     }
 
+    .btn-group .segment::after {
+      inset: -4px 0;
+    }
+
+    .levels {
+      gap: 4px;
+    }
+
+    .levels .segment {
+      padding: 0 12px;
+      font-size: 12px;
+    }
+
+    .stepper .step-btn {
+      width: 44px;
+      height: 44px;
+    }
+
     .field .field-clear::after {
-      inset: -6px;
+      inset: -8px;
     }
 
     .roster-pill {
@@ -1149,6 +1200,7 @@
       <div class="mode-control-col">
         <span id="mode-label" class="section-label">Brainstorm mode</span>
         <div id="mode-tabs" class="mode-tabs" role="tablist" aria-labelledby="mode-label">
+          <span id="mode-lens-still" class="lens-still" aria-hidden="true" hidden></span>
           <span id="mode-lens" class="mode-lens glass light" aria-hidden="true"></span>
           <button class="mode-tab" type="button" role="tab" id="tab-quick" data-value="quick" aria-controls="strategy-panel" aria-selected="true">
             <svg class="icon" aria-hidden="true"><use href="#i-bolt"/><use class="filled" href="#i-bolt-filled"/></svg>
@@ -1230,7 +1282,7 @@
       <span id="footer-status" class="status-text"></span>
       <div class="actions">
         <button id="btn-launch" class="launch light" type="button" data-phase="idle">
-          <span id="launch-glass" class="launch-glass glass" aria-hidden="true">
+          <span id="launch-glass" class="launch-glass" aria-hidden="true">
             <svg class="launch-rim">
               <defs>
                 <path id="launch-outline"/>
@@ -1322,20 +1374,19 @@
   }
 
   // ── Liquid glass ──
-  // Each .glass element gets a backdrop-filter that displaces the live pixels behind it along a
-  // curved rim. The browser re-runs the filter whenever the backdrop or the element changes, so
-  // there is no render loop here: the only animation frames are the springs', and they stop at rest.
+  // The mode lens displaces what lies behind it along a curved rim. While it moves, that is the live
+  // backdrop. At rest it is a still copy of the track, drawn once through the same filter: Chrome
+  // runs a backdrop-filter again on every frame the conversation scrolls, which made scrolling stall.
+  // The Launch pill lies on a flat surface with nothing to bend, so it is tint, rim, and light alone.
+  // There is no render loop: the only animation frames are the springs', and they stop at rest.
   const SPATIAL_FAST = { stiffness: 520, damping: 36 };
   const SPATIAL = { stiffness: 380, damping: 30 };
   const SHAKE = { stiffness: 900, damping: 14 };
   const FEEL = { swell: 1.012, wobble: 0.42, lean: 2, press: 0.975, stretch: 0.018, pressedCorner: 12 };
-  const MATERIALS = {
-    lens: { bend: 1.15, dispersion: 0.78, frost: 4.5 },
-    tinted: { bend: 0.75, dispersion: 0.35, frost: 8 },
-  };
-  // The Launch droplet: its radius, how far it travels to sit 4 px from the pill, the curve of the
-  // liquid neck, the room its glass needs beside the pill, and the travel covered by each lens map.
-  const DROP = { radius: 20, travel: 48, neck: 6, room: 48, stage: 8 };
+  const LENS = { bend: 1.15, dispersion: 0.78, frost: 4.5 };
+  // The Launch droplet: its radius, its gap from the pill, the curve of the liquid neck, and the
+  // room it needs beside the pill.
+  const DROP = { radius: 16, gap: 4, neck: 6, room: 36 };
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const reducedTransparency = window.matchMedia("(prefers-reduced-transparency: reduce)");
@@ -1362,31 +1413,7 @@
     return y > DROP.neck ? { x, y } : null;
   }
 
-  /**
-   * For a point in the glass: its depth inside the outline, and the outline's outward normal there.
-   * The outline is a pill that starts at `room`, joined with its droplet once that has budded.
-   */
-  function edgeAt(px, py, w, h, room, bud) {
-    const end = h / 2;
-    const y = py - end;
-    const dx = px < room + end ? px - room - end : Math.max(px - (w - end), 0);
-    const reach = Math.hypot(dx, y) || 1;
-    const pill = [end - reach, dx / reach, y / reach];
-    if (bud === 0) return pill;
-
-    const u = room + end - px;
-    const v = Math.abs(y);
-    const neck = neckOf(bud, h);
-    if (neck && neck.x * v <= neck.y * u && (bud - neck.x) * (v - neck.y) + neck.y * (u - neck.x) <= 0) {
-      const gap = Math.hypot(u - neck.x, v - neck.y) || 1;
-      return [gap - DROP.neck, (u - neck.x) / gap, (Math.sign(y) * (neck.y - v)) / gap];
-    }
-    const far = Math.hypot(u - bud, y) || 1;
-    const drop = [DROP.radius - far, (bud - u) / far, y / far];
-    return drop[0] > pill[0] ? drop : pill;
-  }
-
-  /** The same outline as a path. */
+  /** A pill that starts at `room`, joined with its droplet once that has budded, as a path. */
   function outlinePath(w, h, corner, room, bud) {
     const c = clamp(corner, 0, h / 2);
     let d =
@@ -1418,17 +1445,24 @@
    * and zero in the flat center. Blue is zero outside the outline, a third inside it, and more on
    * the lower rim, which picks up nearby color.
    */
-  function drawLensMap(w, h, room, bud) {
+  function drawLensMap(w, h) {
     const density = 2;
     const canvas = document.createElement("canvas");
     canvas.width = w * density;
     canvas.height = h * density;
     const ctx = canvas.getContext("2d");
     const image = ctx.createImageData(canvas.width, canvas.height);
-    const bevel = bevelOf(w - room, h);
+    const bevel = bevelOf(w, h);
+    const end = h / 2;
     for (let row = 0, i = 0; row < canvas.height; row++) {
       for (let col = 0; col < canvas.width; col++, i += 4) {
-        const [depth, nx, ny] = edgeAt((col + 0.5) / density, (row + 0.5) / density, w, h, room, bud);
+        const px = (col + 0.5) / density;
+        const dx = px < end ? px - end : Math.max(px - (w - end), 0);
+        const dy = (row + 0.5) / density - end;
+        const reach = Math.hypot(dx, dy) || 1;
+        const depth = end - reach;
+        const nx = dx / reach;
+        const ny = dy / reach;
         const t = clamp(1 - depth / bevel, 0, 1);
         const bend = t * t * (3 - 2 * t);
         image.data[i] = Math.round(127.5 - 127.5 * nx * bend);
@@ -1445,28 +1479,28 @@
   let nextLensId = 1;
 
   /**
-   * Resolves to an SVG filter for this outline and material, ready to use without a flash. The
-   * filter cuts its own outline, because Chrome clips backdrop filters only to a clip-path's bounds.
+   * Resolves to an SVG filter for a lens of this size, ready to use without a flash. The filter
+   * cuts its own outline, so the still copy needs no clipping.
    */
-  async function buildLensFilter(w, h, { bend, dispersion, frost }, room, bud) {
-    const map = drawLensMap(w, h, room, bud);
+  async function buildLensFilter(w, h) {
+    const map = drawLensMap(w, h);
     const probe = new Image();
     probe.src = map;
     await probe.decode();
 
-    // The reference shift at the outer edge is 40% of the bevel; each material multiplies it.
-    const shift = 0.4 * bevelOf(w - room, h) * bend;
+    // The reference shift at the outer edge is 40% of the bevel; the lens multiplies it.
+    const shift = 0.4 * bevelOf(w, h) * LENS.bend;
     // Red bends slightly less and blue slightly more than green, which fringes edges in the rim only.
     const channel = (name, amount, matrix) => `
       <feDisplacementMap in="frost" in2="map" scale="${2 * shift * amount}" xChannelSelector="R" yChannelSelector="G"/>
       <feColorMatrix values="${matrix}" result="${name}"/>`;
-    const spread = dispersion / 4;
+    const spread = LENS.dispersion / 4;
     const filters = document.getElementById("lens-filters");
     filters.insertAdjacentHTML("beforeend", `
       <filter id="lens-${nextLensId++}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
         x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
         <feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
-        <feGaussianBlur in="SourceGraphic" stdDeviation="${frost / 4}" result="frost"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="${LENS.frost / 4}" result="frost"/>
         ${channel("red", 1 - spread, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0")}
         ${channel("green", 1, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0")}
         ${channel("blue", 1 + spread, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0")}
@@ -1483,20 +1517,17 @@
     return filters.lastElementChild;
   }
 
-  const glassBodies = [];
   let lensBlocked = false;
 
-  /** Glass shows once every lens is ready. Where it cannot or should not run, solid forms stay. */
+  /** Glass shows once the lens is ready. Where it cannot or should not run, solid forms stay. */
   function showGlassState() {
     const root = document.documentElement;
     if (!canBendBackdrop || lensBlocked || reducedTransparency.matches) root.dataset.glass = "off";
-    else if (glassBodies.every((body) => body.lenses.length > 0)) {
+    else if (modeLens.lens) {
       root.dataset.glass = "live";
       performance.mark("glass-ready");
     } else delete root.dataset.glass;
   }
-
-  reducedTransparency.addEventListener("change", showGlassState);
 
   // One animation loop for all springs; it runs only while something moves.
   const movingBodies = new Set();
@@ -1514,18 +1545,17 @@
   }
 
   /**
-   * A piece of glass: its lenses, its springs, and its light. `el` moves; `glass` is the surface
-   * that bends the backdrop, which reaches `room` px further to the left when a droplet can bud.
+   * A piece of glass: its springs and its light. `el` moves. A lens passes `still`, the element that
+   * stands in for it at rest; a pill that can bud a droplet passes `skin`, the surface they share.
    */
   class GlassBody {
-    constructor(el, material, { glass = el, room = 0 } = {}) {
+    constructor(el, { still = null, skin = null }) {
       this.el = el;
-      this.glass = glass;
-      this.material = MATERIALS[material];
-      this.room = room;
+      this.still = still;
+      this.skin = skin;
       this.width = 0;
       this.height = 0;
-      this.lenses = [];
+      this.lens = null;
       this.build = 0;
       this.springs = {
         x: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
@@ -1535,53 +1565,58 @@
         bud: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
         shake: { ...SHAKE, value: 0, target: 0, velocity: 0, rest: 0.05 },
       };
-      glassBodies.push(this);
     }
 
-    /** Match the lenses to the element's size. */
+    /** Match the lens to the element's size. */
     fit(w, h) {
       if (w === this.width && h === this.height) return;
       this.width = w;
       this.height = h;
       if (w === 0 || h === 0) return;
       this.set({ corner: h / 2 }, true);
-      if (canBendBackdrop && !lensBlocked) this.buildLenses(w, h);
+      if (this.still && canBendBackdrop && !lensBlocked) this.buildLens(w, h);
     }
 
-    /** One lens, or one for each stage of a budding droplet. The later stages wait for idle time. */
-    async buildLenses(w, h) {
+    async buildLens(w, h) {
       const build = ++this.build;
-      const lenses = [];
-      const last = this.room ? DROP.travel : 0;
       try {
-        for (let bud = 0; bud <= last; bud += DROP.stage) {
-          if (bud > 0) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 500 }));
-          const lens = await buildLensFilter(Math.round(w + this.room), Math.round(h), this.material, this.room, bud);
-          if (build !== this.build) { // A newer size has replaced this one
-            lens.remove();
-            return;
-          }
-          lenses.push(lens);
-          if (bud === 0) {
-            const old = this.lenses;
-            this.lenses = lenses;
-            this.bend();
-            for (const unused of old) unused.remove();
-            showGlassState();
-          }
+        const lens = await buildLensFilter(w, h);
+        if (build !== this.build) { // A newer size has replaced this one
+          lens.remove();
+          return;
         }
+        const old = this.lens;
+        this.lens = lens;
+        this.step(0);
+        if (old) old.remove();
       } catch (_) {
         lensBlocked = true; // The host blocked the map image
-        showGlassState();
       }
+      showGlassState();
     }
 
-    /** Use the lens that matches how far the droplet has budded. */
-    bend() {
-      if (this.lenses.length === 0) return;
-      const stage = clamp(Math.round(this.springs.bud.value / DROP.stage), 0, this.lenses.length - 1);
-      const filter = `url("#${this.lenses[stage].id}")`;
-      if (this.glass.style.backdropFilter !== filter) this.glass.style.backdropFilter = filter;
+    /** Bend the live backdrop, or show the still copy in the same place. */
+    bend(live) {
+      const filter = `url("#${this.lens.id}")`;
+      this.el.style.backdropFilter = live ? filter : "none";
+      this.still.hidden = live;
+      if (live) return;
+      const { x, y } = this.springs;
+      const track = this.still.parentElement;
+      Object.assign(this.still.style, {
+        left: `${x.value}px`,
+        top: `${y.value}px`,
+        width: `${this.width}px`,
+        height: `${this.height}px`,
+        backgroundSize: `${track.offsetWidth}px ${track.offsetHeight}px`,
+        backgroundPosition: `${-x.value}px ${-y.value}px`,
+        filter,
+      });
+    }
+
+    /** How far the droplet travels to sit beside the pill. */
+    get budTravel() {
+      return this.height / 2 + DROP.radius + DROP.gap;
     }
 
     set(targets, immediate = false) {
@@ -1639,19 +1674,19 @@
         `translate(${(x.value + shake.value).toFixed(2)}px, ${y.value.toFixed(2)}px) ` +
         `scale(${(swell.value * (1 + stretch)).toFixed(4)}, ${(swell.value * (1 - stretch / 2) + squash).toFixed(4)})`;
       this.el.style.borderRadius = `${Math.max(0, corner.value).toFixed(2)}px`;
-      if (this.room) this.drawDroplet();
+      if (this.lens) this.bend(moving || swell.value !== 1);
+      if (this.skin) this.drawDroplet();
       return moving;
     }
 
-    /** Clip the glass to the joined outline, and carry the progress ring along. */
+    /** Clip the pill's surface to the joined outline, and carry the progress ring along. */
     drawDroplet() {
       const bud = Math.max(0, this.springs.bud.value);
-      const outline = outlinePath(this.width + this.room, this.height, this.springs.corner.value, this.room, bud);
-      this.glass.style.clipPath = `path("${outline}")`;
+      const outline = outlinePath(this.width + DROP.room, this.height, this.springs.corner.value, DROP.room, bud);
+      this.skin.style.clipPath = `path("${outline}")`;
       launchOutline.setAttribute("d", outline);
       launchProgress.style.transform = `translateX(${(-bud).toFixed(2)}px)`;
-      launchProgress.style.opacity = clamp(bud / DROP.travel, 0, 1).toFixed(2);
-      this.bend();
+      launchProgress.style.opacity = clamp(bud / this.budTravel, 0, 1).toFixed(2);
     }
 
     /** Respond to a pointer on `zone`: light and swell on hover, compress on press, spring back. */
@@ -1705,12 +1740,12 @@
   const launchProgress = document.getElementById("launch-progress");
   const launchBtn = document.getElementById("btn-launch");
   const modeTabsEl = document.getElementById("mode-tabs");
-  const modeLens = new GlassBody(document.getElementById("mode-lens"), "lens");
-  const launchGlass = new GlassBody(launchBtn, "tinted", {
-    glass: document.getElementById("launch-glass"),
-    room: DROP.room,
+  const modeLens = new GlassBody(document.getElementById("mode-lens"), {
+    still: document.getElementById("mode-lens-still"),
   });
+  const launchGlass = new GlassBody(launchBtn, { skin: document.getElementById("launch-glass") });
   showGlassState();
+  reducedTransparency.addEventListener("change", showGlassState);
   modeLens.respondTo(modeTabsEl);
   launchGlass.respondTo(launchBtn, { leans: true });
 
@@ -1735,7 +1770,7 @@
   document.addEventListener("pointerdown", (e) => {
     const el = e.target.closest(".btn, .chip, .segment, .step-btn, .mode-tab, .card");
     if (!el || el.disabled || reducedMotion.matches) return;
-    if (el.classList.contains("card") && e.target.closest(".btn-group, .stepper")) return;
+    if (el.classList.contains("card") && e.target.closest(".levels, .stepper")) return;
     const box = el.getBoundingClientRect();
     el.style.setProperty("--wave-x", `${(e.clientX - box.left).toFixed(1)}px`);
     el.style.setProperty("--wave-y", `${(e.clientY - box.top).toFixed(1)}px`);
@@ -1796,20 +1831,18 @@
     }
   }
 
-  let resizeRaf = 0;
   let lastReportedHeight = 0;
+
+  /**
+   * Tell the host how tall the card is. This cannot wait for an animation frame: Chrome gives none to
+   * a frame outside the viewport, so the card would jump to its full height as it scrolled into view.
+   */
   function reportSize() {
-    if (resizeRaf) return;
-    resizeRaf = requestAnimationFrame(() => {
-      resizeRaf = 0;
-      const root = document.getElementById("root");
-      if (!root) return;
-      const h = Math.ceil(root.getBoundingClientRect().height);
-      if (h > 0 && Math.abs(h - lastReportedHeight) >= 1) {
-        lastReportedHeight = h;
-        rpcNotify("ui/notifications/size-changed", { height: h });
-      }
-    });
+    const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height);
+    if (h > 0 && h !== lastReportedHeight) {
+      lastReportedHeight = h;
+      rpcNotify("ui/notifications/size-changed", { height: h });
+    }
   }
 
   if (typeof ResizeObserver !== "undefined") {
@@ -2450,7 +2483,7 @@
         cardBottom.className = "card-bottom";
 
         const levelsWrap = document.createElement("div");
-        levelsWrap.className = "btn-group";
+        levelsWrap.className = "levels";
         levelsWrap.setAttribute("role", "toolbar");
         levelsWrap.setAttribute("aria-label", `${model.label} thinking level`);
         levelsWrap.addEventListener("click", (e) => e.stopPropagation());
@@ -2513,7 +2546,7 @@
         plusBtn.tabIndex = -1;
         plusBtn.addEventListener("click", () => adjustCount(model.baseId, 1));
 
-        stepper.append(valSpan, minusBtn, plusBtn);
+        stepper.append(minusBtn, valSpan, plusBtn);
 
         cardBottom.appendChild(levelsWrap);
         cardBottom.appendChild(stepper);
@@ -2756,7 +2789,7 @@
     launchBtn.setAttribute("aria-busy", String(phase === "working"));
     document.getElementById("launch-icon").setAttribute("href", `#i-${icon}`);
     document.getElementById("launch-label").textContent = label;
-    if (changed) launchGlass.set({ bud: phase === "working" ? DROP.travel : 0 });
+    if (changed) launchGlass.set({ bud: phase === "working" ? launchGlass.budTravel : 0 });
     if (changed && phase === "failed") launchGlass.shake();
   }
 
