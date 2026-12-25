@@ -58,14 +58,17 @@ From the development repository root:
 ```bash
 make test
 python3 -m unittest discover -s tests -p 'test_shortlist_ui.py' -v
+python3 -m unittest discover -s tests -p 'test_liquid_glass.py' -v
 ```
+
+`test_liquid_glass.py` measures the model selector in Chrome: refraction of a moving backdrop, spring motion and rest, text contrast against captured pixels, and the solid fallbacks.
 
 ## Contents
 
 - `plugin.json` — Plugin manifest (`v0.2.0`)
 - `mcp_config.json` — Registers the zero-dependency `selector` MCP App server (`open_model_selector` and `present_shortlist` eager)
 - `mcp/server.py` — Stdio MCP server (model selector catalog/filtering, `save_selection`, and `present_shortlist` validation/rendering)
-- `mcp/model-selector.html` — Inline theme-adaptive visual model selector UI (SEP-1865 MCP App)
+- `mcp/model-selector.html` — Inline theme-adaptive visual model selector UI (SEP-1865 MCP App). It follows the [Google Liquid Glass](https://github.com/KiarashAhmadi/kas-design) design specification with its own dependency-free glass: an SVG displacement filter on `backdrop-filter`, which bends live content in Chromium. Other browsers, blocked `data:` images, and reduced transparency get solid tonal surfaces.
 - `mcp/shortlist.html` — Inline theme-adaptive 3-idea shortlist UI with Compare, Copy brief, and follow-up actions (SEP-1865 MCP App)
 - `assets/logo.svg` — Plugin icon
 - `skills/entropy-swarm/SKILL.md` — Swarm orchestration protocol and follow-up routing

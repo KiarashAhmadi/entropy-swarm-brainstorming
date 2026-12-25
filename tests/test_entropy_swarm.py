@@ -539,28 +539,8 @@ class TestMcpSelectorServer(unittest.TestCase):
             sel_contents[0]["_meta"],
             {"ui": {"prefersBorder": True}, "com.google.antigravity/ui": {"scrollable": False}},
         )
-        raw_sel_html = (PLUGIN_ROOT / "mcp" / "model-selector.html").read_text(encoding="utf-8")
-        glg_vendor_dir = PLUGIN_ROOT / "mcp" / "vendor" / "google-liquid-glass"
-        glg_css = (glg_vendor_dir / "dist" / "google-liquid-glass.bundle.css").read_text(encoding="utf-8")
-        glg_js = (glg_vendor_dir / "dist" / "google-liquid-glass.bundle.js").read_text(encoding="utf-8")
-        glg_commit = (glg_vendor_dir / "UPSTREAM_COMMIT").read_text(encoding="utf-8").strip()
-        self.assertIn(f"@ {glg_commit})", glg_css[:200], "Rebuild dist/ with build.mjs")
-        self.assertIn(f"@ {glg_commit})", glg_js[:200], "Rebuild dist/ with build.mjs")
-        expected_sel_html = raw_sel_html.replace(
-            "<!-- __GLG_INLINE_CSS__ -->",
-            f'<style id="glg-inline-css">\n{glg_css.replace("</style", "<\\/style")}\n</style>',
-            1,
-        ).replace(
-            "<!-- __GLG_INLINE_JS__ -->",
-            f'<script id="glg-inline-js">\n{glg_js.replace("</script", "<\\/script")}\n</script>',
-            1,
-        )
-        served_sel_html = sel_contents[0]["text"]
-        self.assertNotIn("<!-- __GLG_INLINE_CSS__ -->", served_sel_html)
-        self.assertNotIn("<!-- __GLG_INLINE_JS__ -->", served_sel_html)
-        self.assertEqual(served_sel_html.count('<style id="glg-inline-css">'), 1)
-        self.assertEqual(served_sel_html.count('<script id="glg-inline-js">'), 1)
-        self.assertEqual(served_sel_html, expected_sel_html)
+        expected_sel_html = (PLUGIN_ROOT / "mcp" / "model-selector.html").read_text(encoding="utf-8")
+        self.assertEqual(sel_contents[0]["text"], expected_sel_html)
 
         # 5. resources/read shortlist.html
         sl_contents = responses[5]["result"]["contents"]

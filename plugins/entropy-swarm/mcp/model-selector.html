@@ -4,81 +4,385 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entropy Swarm — Select models</title>
-<!-- __GLG_INLINE_CSS__ -->
 <style>
+  /* Google Liquid Glass design values. Tonal surfaces carry the structure; only the mode lens
+     and the Launch button are glass. */
   :root {
-    --app-font-sans: var(--font-sans, var(--glg-font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
-    --app-font-mono: var(--glg-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    color-scheme: light dark;
+
+    --surface: light-dark(#f8fafd, #0e1218);
+    --surface-lowest: light-dark(#ffffff, #080b10);
+    --surface-low: light-dark(#f3f6fc, #131820);
+    --surface-container: light-dark(#edf2fa, #181e28);
+    --surface-high: light-dark(#e6ecf6, #222936);
+    --surface-highest: light-dark(#dde4f0, #2c3545);
+    --on-surface: light-dark(#1f1f1f, #e3e3e3);
+    --on-surface-variant: light-dark(#444746, #c4c7c5);
+    --outline: light-dark(#747775, #8e918f);
+    --outline-variant: light-dark(#c4c7c5, #444746);
+    --primary: light-dark(#0b57d0, #a8c7fa);
+    --on-primary: light-dark(#ffffff, #062e6f);
+    --primary-container: light-dark(#d3e3fd, #0842a0);
+    --on-primary-container: light-dark(#041e49, #d3e3fd);
+    --secondary-container: light-dark(#c2e7ff, #004a77);
+    --on-secondary-container: light-dark(#001d35, #c2e7ff);
+    --tertiary: light-dark(#146c2e, #6dd58c);
+    --tertiary-container: light-dark(#c4eed0, #0f5223);
+    --on-tertiary-container: light-dark(#072711, #c4eed0);
+    --error: light-dark(#b3261e, #f2b8b5);
+    --error-container: light-dark(#f9dedc, #8c1d18);
+    --on-error-container: light-dark(#410e0b, #f9dedc);
+    --warning: light-dark(#8a4b00, #fcd34d);
+    --warning-container: light-dark(#fef3c7, #452600);
+    --on-warning-container: light-dark(#5c3200, #fde68a);
+
+    --glass-ink: light-dark(#1f1f1f, #f3f6fc);
+    --lens-tint: light-dark(rgb(255 255 255 / 0.18), rgb(41 54 74 / 0.28));
+    --rim-top: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.24));
+    --rim-bottom: light-dark(rgb(11 87 208 / 0.08), rgb(168 199 250 / 0.08));
+    --rim-line: light-dark(rgb(31 31 31 / 0.09), rgb(255 255 255 / 0.12));
+    --inner-glow: light-dark(rgb(255 255 255 / 0.55), rgb(168 199 250 / 0.12));
+    --rim-glow: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.6));
+    --press-wave: light-dark(rgb(255 255 255 / 0.65), rgb(168 199 250 / 0.28));
+    --elevation-1:
+      0 1px 2px light-dark(rgb(15 23 42 / 0.06), rgb(0 0 0 / 0.35)),
+      0 1px 3px 1px light-dark(rgb(15 23 42 / 0.04), rgb(0 0 0 / 0.22));
+    --elevation-2:
+      0 2px 6px light-dark(rgb(15 23 42 / 0.07), rgb(0 0 0 / 0.4)),
+      0 6px 16px light-dark(rgb(15 23 42 / 0.06), rgb(0 0 0 / 0.28));
+
+    --row-small: 32px;
+    --row-default: 40px;
+
+    /* Springs sampled as easing curves. Effects are critically damped, so color never overshoots. */
+    --effects: linear(0, 0.18, 0.455, 0.671, 0.812, 0.897, 0.945, 0.971, 0.985, 0.992, 1);
+    --spatial: linear(0, 0.236, 0.589, 0.837, 0.963, 1.009, 1.017, 1.013, 1.007, 1.002, 1);
+    --fast: 300ms var(--effects);
+    --slow: 480ms var(--effects);
+
+    --font-ui: var(--font-sans, "Google Sans Flex", "Google Sans", "Plus Jakarta Sans", Inter, Roboto, system-ui, sans-serif);
+    --font-code: "JetBrains Mono", "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
+
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
 
   *, *::before, *::after {
     box-sizing: border-box;
   }
 
+  [hidden] {
+    display: none !important;
+  }
+
   html, body {
     margin: 0;
     padding: 0;
-    background: var(--md-sys-color-surface, #f8fafd);
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    font-family: var(--app-font-sans);
-    font-size: 13px;
-    line-height: 1.45;
+    background: var(--surface);
+    color: var(--on-surface);
+    font: 400 12px/1.4 var(--font-ui);
+    font-variation-settings: "ROND" 20;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+  }
+
+  button, input, select {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   .tabular {
     font-variant-numeric: tabular-nums;
   }
 
-  .sr-only {
+  .sr-only, .sprite {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
     margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
-    border: 0;
   }
 
-  /* Layout wrappers stay stacking-context-free (no isolation/z-index:0/transform/opacity<1)
-     so the Tier 1 WebGL2 canvas (z:1) and lifted glass controls (z:2) layer cleanly. */
+  .icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: currentColor;
+  }
+
+  /* Outlined at rest, filled when selected */
+  .icon .filled {
+    opacity: 0;
+    transition: opacity var(--fast);
+  }
+
+  [aria-selected="true"] .icon .filled {
+    opacity: 1;
+  }
+
   .app {
-    padding: 14px 16px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-width: 100%;
+    padding: 16px;
     min-width: 0;
   }
 
   .selector-shell {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     min-width: 0;
   }
 
-  .selector-shell[hidden],
-  .state-view[hidden],
-  .fallback-box[hidden],
-  .validation-banner[hidden],
-  .roster-pills-row[hidden],
-  .family-filter-row[hidden],
-  .escalator-row input[hidden] {
-    display: none;
+  /* ── Buttons, chips, and connected groups ── */
+  .btn,
+  .chip,
+  .segment,
+  .step-btn,
+  .launch {
+    --fill: transparent;
+    --state: 0%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--row-small);
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, currentColor var(--state), var(--fill));
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--fast), color var(--fast), box-shadow var(--fast);
   }
 
-  /* Header */
+  :is(.btn, .chip, .segment, .step-btn, .launch):hover { --state: 8%; }
+  :is(.btn, .chip, .segment, .step-btn, .launch):focus-visible { --state: 10%; }
+  :is(.btn, .chip, .segment, .step-btn, .launch):active { --state: 10%; }
+
+  :is(.btn, .chip, .segment, .step-btn, .launch):disabled {
+    --state: 0%;
+    --fill: color-mix(in srgb, var(--on-surface) 12%, transparent);
+    color: color-mix(in srgb, var(--on-surface) 38%, transparent);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .btn-tonal {
+    --fill: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+
+  .btn-outlined,
+  .chip {
+    box-shadow: inset 0 0 0 1px var(--outline-variant);
+  }
+
+  .btn-text {
+    color: var(--primary);
+  }
+
+  .chip {
+    color: var(--on-surface-variant);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chip[aria-pressed="true"] {
+    --fill: var(--secondary-container);
+    color: var(--on-secondary-container);
+    box-shadow: none;
+  }
+
+  .btn-group {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--surface-high);
+  }
+
+  .segment {
+    height: calc(var(--row-small) - 6px);
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--on-surface-variant);
+    transition: background-color var(--fast), color var(--fast), border-radius 380ms var(--spatial);
+  }
+
+  .segment:first-child {
+    border-start-start-radius: 9999px;
+    border-end-start-radius: 9999px;
+  }
+
+  .segment:last-child {
+    border-start-end-radius: 9999px;
+    border-end-end-radius: 9999px;
+  }
+
+  .segment[aria-pressed="true"] {
+    --fill: var(--secondary-container);
+    border-radius: 9999px;
+    color: var(--on-secondary-container);
+  }
+
+  /* ── Glass ──
+     The script gives .glass a backdrop-filter that bends the live pixels behind it. Until that
+     filter is ready, and wherever it cannot run, the solid styles below apply. */
+  .glass {
+    will-change: transform;
+  }
+
+  .glass::before,
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--slow);
+  }
+
+  /* Light wave from the point of contact */
+  .glass::before {
+    background: radial-gradient(circle 56px at var(--light-x, 50%) var(--light-y, 0%), var(--press-wave), transparent);
+  }
+
+  /* Highlight on the part of the rim nearest the pointer */
+  .glass::after {
+    padding: 1.5px;
+    background: radial-gradient(circle 52px at var(--light-x, 50%) var(--light-y, 0%), var(--rim-glow), transparent);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  [data-glass="live"] .glass.is-pressed::before,
+  [data-glass="live"] .glass.is-lit::after {
+    opacity: 1;
+    transition-duration: 300ms;
+  }
+
+  /* Tabs with a travelling lens. The lens can only bend edges, so the track carries artwork:
+     two ripple fields crossing, like ideas from separate models. */
+  .mode-tabs {
+    --ripple: light-dark(rgb(11 87 208 / 0.42), rgb(168 199 250 / 0.36));
+    --ripple-alt: light-dark(rgb(255 255 255 / 0.85), rgb(127 207 255 / 0.24));
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 4px;
+    border-radius: 9999px;
+    max-width: 100%;
+    background:
+      repeating-radial-gradient(circle at 8% 150%, transparent 0 15px, var(--ripple) 15.5px 17px, transparent 17.5px),
+      repeating-radial-gradient(circle at 98% -60%, transparent 0 21px, var(--ripple-alt) 21.5px 23.5px, transparent 24px),
+      linear-gradient(
+        112deg,
+        light-dark(#b4cffb, #12264a) 0 46%,
+        light-dark(#a5dbfb, #0c2c42) 46%
+      );
+  }
+
+  .mode-lens {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: var(--surface-high);
+    box-shadow: inset 0 0 0 1px var(--outline-variant);
+  }
+
+  [data-glass="live"] .mode-lens {
+    background: var(--lens-tint);
+    box-shadow:
+      inset 0 1px 0.5px var(--rim-top),
+      inset 0 -1px 0.5px var(--rim-bottom),
+      inset 0 0 0 1px var(--rim-line),
+      inset 0 0 8px var(--inner-glow),
+      var(--elevation-2);
+  }
+
+  .mode-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--row-small);
+    padding: 0 16px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--on-surface);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--fast), color var(--fast);
+  }
+
+  .mode-tab[aria-selected="true"] {
+    color: var(--glass-ink);
+  }
+
+  .mode-tab[aria-selected="false"]:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  /* Launch: the primary call to action, in tinted glass */
+  .launch {
+    --fill: var(--primary);
+    position: relative;
+    gap: 8px;
+    height: var(--row-default);
+    padding: 0 20px;
+    color: var(--on-primary);
+    font-size: 14px;
+    letter-spacing: 0.007em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .launch > * {
+    position: relative;
+  }
+
+  /* White ink needs a slightly denser tint than dark ink to reach 4.5:1, and both need more
+     tint under a state layer. */
+  [data-glass="live"] .launch:enabled {
+    --tint: light-dark(rgb(11 87 208 / 0.84), rgb(168 199 250 / 0.78));
+    --press-wave: transparent;
+    --fill: var(--tint);
+    box-shadow:
+      inset 0 1px 0.5px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.6)),
+      inset 0 -1px 0.5px var(--rim-bottom),
+      var(--elevation-1);
+  }
+
+  [data-glass="live"] .launch:enabled:is(:hover, :focus-visible, :active) {
+    --tint: light-dark(rgb(11 87 208 / 0.96), rgb(168 199 250 / 0.96));
+  }
+
+  .launch:disabled {
+    backdrop-filter: none !important;
+  }
+
+  /* ── Header ── */
   .header {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px 12px;
-    min-width: 0;
+    gap: 8px 16px;
   }
 
   .title-wrap {
@@ -90,170 +394,92 @@
     margin: 0;
     font-size: 16px;
     font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
+    line-height: 1.5;
+    letter-spacing: 0.005em;
   }
 
   .topic {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: var(--md-sys-color-on-surface-variant, #444746);
+    margin: 0;
+    color: var(--on-surface-variant);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .header-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    flex: 0 1 auto;
-  }
-
-  .summary-pill {
+  .badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     height: 28px;
     padding: 0 11px;
     border-radius: 9999px;
-    font-size: 12px;
+    background: var(--surface-high);
     font-weight: 500;
+    letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
-    background: var(--md-sys-color-surface-container-high, #e6ecf6);
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    color: var(--md-sys-color-on-surface, #1f1f1f);
     white-space: nowrap;
   }
 
-  .custom-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 9999px;
-    font-size: 11.5px;
-    font-weight: 500;
-    background: var(--md-sys-color-secondary-container, #c2e7ff);
-    color: var(--md-sys-color-on-secondary-container, #001d35);
-    white-space: nowrap;
+  .badge-custom {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
   }
 
-  .custom-pill[hidden] {
-    display: none;
+  .badge[data-cost="low"] {
+    background: var(--tertiary-container);
+    color: var(--on-tertiary-container);
   }
 
-  /* Mode & Live Strategy Band (M3 Tonal Container — never glass on container) */
+  .badge[data-cost="medium"] {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+  }
+
+  .badge[data-cost="high"] {
+    background: var(--warning-container);
+    color: var(--on-warning-container);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+  }
+
+  /* ── Mode and live strategy ── */
   .mode-strategy-band {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 12px 16px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    min-width: 0;
+    gap: 16px 24px;
+    padding: 20px;
+    border-radius: 20px;
+    background: var(--surface-container);
   }
 
   .mode-control-col {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
   }
 
-  .section-eyebrow {
-    font-size: 11.5px;
+  .section-label {
     font-weight: 500;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
+    color: var(--on-surface-variant);
+    white-space: nowrap;
   }
 
-  /* Artwork behind the travelling lens: two ripple fields crossing, like ideas from separate
-     models. The lens can only bend edges, so the lines are what make its refraction visible. */
-  .mode-tabs.glg-tabs {
-    --ripple: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 30%, transparent);
-    --ripple-alt: color-mix(in srgb, var(--md-sys-color-surface-container-lowest, #ffffff) 70%, transparent);
-    background:
-      repeating-radial-gradient(circle at 8% 150%, transparent 0 15px, var(--ripple) 15px 16.5px),
-      repeating-radial-gradient(circle at 98% -60%, transparent 0 21px, var(--ripple-alt) 21px 23px),
-      linear-gradient(
-        112deg,
-        var(--md-sys-color-primary-container, #d3e3fd) 0 46%,
-        var(--md-sys-color-secondary-container, #c2e7ff) 46%
-      );
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 20%, var(--md-sys-color-outline-variant, #c4c7c5));
-    padding: 4px;
-    gap: 4px;
-    max-width: 100%;
-  }
-
-  /* Deeper track and muted resting labels in dark mode, so the selected tab stands out */
-  :root[data-theme='dark'] .mode-tabs.glg-tabs {
-    --ripple: color-mix(in srgb, var(--md-sys-color-primary, #a8c7fa) 28%, transparent);
-    --ripple-alt: color-mix(in srgb, var(--md-sys-color-primary, #a8c7fa) 16%, transparent);
-    background-color: var(--md-sys-color-surface-container-high, #222936);
-    background-image:
-      repeating-radial-gradient(circle at 8% 150%, transparent 0 15px, var(--ripple) 15px 16.5px),
-      repeating-radial-gradient(circle at 98% -60%, transparent 0 21px, var(--ripple-alt) 21px 23px),
-      linear-gradient(
-        112deg,
-        color-mix(in srgb, var(--md-sys-color-primary-container, #0842a0) 34%, transparent) 0 46%,
-        color-mix(in srgb, var(--md-sys-color-secondary-container, #004a77) 34%, transparent) 46%
-      );
-  }
-
-  .mode-tabs .glg-tab {
-    height: 32px;
-    padding: 0 13px;
-    font-size: 13px;
-    font-weight: 500;
-    gap: 6px;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-  }
-
-  :root[data-theme='dark'] .mode-tabs .glg-tab[aria-selected='false']:not(:hover) {
-    color: var(--md-sys-color-on-surface-variant, #c4c7c5);
-  }
-
-  .mode-tabs .glg-tab:hover:not(:disabled) {
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-  }
-
-  :root[data-theme='dark'] .mode-tabs .glg-tab[aria-selected='true'] {
-    color: #ffffff;
-  }
-
-  .mode-tabs .glg-tab[aria-selected='true'] .mode-tab-icon {
-    color: var(--md-sys-color-primary, #0b57d0);
-  }
-
-  .mode-tab-icon {
-    width: 15px;
-    height: 15px;
-    flex: 0 0 auto;
-    color: currentColor;
-  }
-
-  /* Fallback active styling if GLG lens JS is absent */
-  .mode-tabs:not(:has(.glg-tabs-lens)) .glg-tab[aria-selected='true'] {
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
-  }
-
-  /* Persistent live strategy explanation panel */
   .strategy-panel {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     min-width: 0;
-    padding-left: 14px;
-    border-left: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
+    border-radius: 8px;
   }
 
   .strategy-top {
@@ -261,113 +487,49 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px 10px;
-    min-width: 0;
+    gap: 8px;
   }
 
   .strategy-headline {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 500;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    font-variant-numeric: tabular-nums;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
   }
 
   .strategy-count-emphasis {
-    color: var(--md-sys-color-primary, #0b57d0);
-    font-weight: 600;
+    color: var(--primary);
   }
 
   .strategy-tags {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .cost-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 9999px;
-    font-size: 11.5px;
-    font-weight: 500;
-    white-space: nowrap;
-    border: 1px solid transparent;
-  }
-
-  .cost-badge[data-cost='low'] {
-    background: var(--md-sys-color-tertiary-container, #c4eed0);
-    color: var(--md-sys-color-on-tertiary-container, #072711);
-    border-color: color-mix(in srgb, var(--md-sys-color-tertiary, #146c2e) 22%, transparent);
-  }
-
-  .cost-badge[data-cost='medium'] {
-    background: var(--md-sys-color-primary-container, #d3e3fd);
-    color: var(--md-sys-color-on-primary-container, #041e49);
-    border-color: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 22%, transparent);
-  }
-
-  .cost-badge[data-cost='high'] {
-    background: #fef3c7;
-    color: #5c3200;
-    border-color: rgba(180, 83, 9, 0.24);
-  }
-
-  :root[data-theme='dark'] .cost-badge[data-cost='high'] {
-    background: #452600;
-    color: #fde68a;
-    border-color: rgba(251, 191, 36, 0.28);
-  }
-
-  .cost-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    flex: 0 0 auto;
+    gap: 8px;
   }
 
   .strategy-metrics {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 4px 8px;
-    font-size: 12px;
     font-weight: 500;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    font-variant-numeric: tabular-nums;
   }
 
   .metric-sep {
-    color: var(--md-sys-color-outline, #747775);
+    color: var(--on-surface-variant);
   }
 
   .strategy-desc {
     margin: 0;
-    font-size: 12px;
-    line-height: 1.42;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    font-variant-numeric: tabular-nums;
+    max-width: 68ch;
+    color: var(--on-surface-variant);
   }
 
-  /* Toolbar: Roster actions + Set all thinking */
+  /* ── Roster and thinking controls ── */
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px 16px;
-    padding: 8px 0;
-    border-top: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    min-width: 0;
+    gap: 12px 24px;
   }
 
   .toolbar-group {
@@ -378,138 +540,22 @@
     min-width: 0;
   }
 
-  .toolbar-label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    white-space: nowrap;
-  }
-
-  .tool-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: var(--glg-row-sm, 32px);
-    padding: 0 12px;
-    border-radius: 9999px;
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    font-family: var(--app-font-sans);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1;
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      background-color 140ms ease,
-      border-color 140ms ease,
-      color 140ms ease;
-  }
-
-  .tool-btn:hover:not(:disabled) {
-    background: var(--md-sys-color-surface-container-high, #e6ecf6);
-    border-color: var(--md-sys-color-outline, #747775);
-  }
-
-  .tool-btn:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 2px;
-  }
-
-  .tool-btn:disabled {
-    cursor: not-allowed;
-    background: color-mix(in srgb, var(--md-sys-color-on-surface, #1f1f1f) 8%, transparent);
-    color: color-mix(in srgb, var(--md-sys-color-on-surface, #1f1f1f) 38%, transparent);
-    border-color: transparent;
-  }
-
-  .tool-btn[hidden] {
-    display: none;
-  }
-
-  /* Family filter row (M3 tonal chips) */
-  .family-filter-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .fam-filter-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: var(--glg-row-sm, 32px);
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    font-family: var(--app-font-sans);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition:
-      background-color 140ms ease,
-      border-color 140ms ease,
-      color 140ms ease;
-  }
-
-  .fam-filter-btn:hover {
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-  }
-
-  .fam-filter-btn[aria-pressed='true'] {
-    background: var(--md-sys-color-secondary-container, #c2e7ff);
-    color: var(--md-sys-color-on-secondary-container, #001d35);
-    border-color: transparent;
-  }
-
-  .fam-filter-btn:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 2px;
-  }
-
-  /* Model catalog (M3 Tonal Surface Cards — NEVER glass) */
+  /* ── Model catalog: tonal cards ── */
   .catalog-container {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     min-width: 0;
-  }
-
-  .family-section {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    min-width: 0;
-  }
-
-  .family-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
   }
 
   .family-title {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    margin-bottom: 8px;
     font-weight: 500;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-  }
-
-  .fam-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex: 0 0 auto;
+    letter-spacing: 0.02em;
+    color: var(--on-surface-variant);
   }
 
   .fam-Gemini { background: #1a73e8; }
@@ -519,87 +565,80 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(248px, 100%), 1fr));
     gap: 8px;
-    min-width: 0;
   }
 
   .card {
+    --card: var(--surface-container);
+    --state: 0%;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 11px;
+    padding: 12px;
     border-radius: 12px;
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
-    transition:
-      border-color 140ms ease,
-      background-color 140ms ease,
-      box-shadow 140ms ease;
+    background-color: color-mix(in srgb, var(--on-surface) var(--state), var(--card));
+    transition: background-color var(--fast);
     cursor: pointer;
     user-select: none;
     min-width: 0;
   }
 
   .card:hover {
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    border-color: var(--md-sys-color-outline, #747775);
-  }
-
-  .card:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 2px;
+    --state: 8%;
   }
 
   .card.selected {
-    background: color-mix(in srgb, var(--md-sys-color-primary-container, #d3e3fd) 34%, var(--md-sys-color-surface-container-lowest, #ffffff));
-    border-color: var(--md-sys-color-primary, #0b57d0);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 40%, transparent);
+    --card: light-dark(#d3e3fd, #12305f);
   }
 
-  :root[data-theme='dark'] .card.selected {
-    background: color-mix(in srgb, var(--md-sys-color-primary-container, #0842a0) 36%, var(--md-sys-color-surface-container-low, #131820));
+  .card.selected .btn-group,
+  .card.selected .stepper {
+    background: var(--surface-lowest);
   }
 
   .card-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    min-width: 0;
-  }
-
-  .card-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    border-radius: 8px;
     min-width: 0;
   }
 
   .check {
-    width: 17px;
-    height: 17px;
-    border-radius: 5px;
-    border: 1.5px solid var(--md-sys-color-outline, #747775);
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 auto;
-    color: transparent;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 2px var(--on-surface-variant);
+    color: var(--on-primary);
+    flex: none;
+    transition: background-color var(--fast), box-shadow var(--fast);
+  }
+
+  .check path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 380ms var(--spatial), opacity var(--fast);
   }
 
   .card.selected .check {
-    border-color: var(--md-sys-color-primary, #0b57d0);
-    background: var(--md-sys-color-primary, #0b57d0);
-    color: var(--md-sys-color-on-primary, #ffffff);
+    background: var(--primary);
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  .card.selected .check path {
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 
   .model-name {
-    font-size: 13px;
+    flex: 1 1 auto;
+    font-size: 14px;
     font-weight: 500;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -608,193 +647,152 @@
   .quota {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
+    flex: none;
     font-size: 11px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    white-space: nowrap;
-    flex: 0 0 auto;
+    color: var(--on-surface-variant);
   }
 
-  .q-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex: 0 0 auto;
-  }
-
-  .q-high { background: var(--md-sys-color-tertiary, #146c2e); }
+  .q-high { background: var(--tertiary); }
   .q-mid  { background: #d97706; }
-  .q-low  { background: var(--md-sys-color-error, #b3261e); }
-  .q-unk  { background: var(--md-sys-color-outline, #747775); }
+  .q-low  { background: var(--error); }
+  .q-unk  { background: var(--outline); }
 
   .card-bottom {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .levels {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    min-width: 0;
+    gap: 8px;
   }
 
   .lvl-btn {
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    font-family: var(--app-font-sans);
+    padding: 0 7px;
     font-size: 11px;
-    font-weight: 500;
-    padding: 3px 7px;
-    border-radius: 6px;
-    cursor: pointer;
-    line-height: 1.2;
-    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
-  }
-
-  .lvl-btn:hover {
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    border-color: var(--md-sys-color-outline, #747775);
-  }
-
-  .lvl-btn:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 1px;
-  }
-
-  .lvl-btn.active {
-    background: var(--md-sys-color-primary, #0b57d0);
-    color: var(--md-sys-color-on-primary, #ffffff);
-    border-color: var(--md-sys-color-primary, #0b57d0);
   }
 
   .stepper {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    border-radius: 8px;
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
-    overflow: hidden;
-    flex: 0 0 auto;
-  }
-
-  .stepper[hidden] {
-    display: none;
+    height: var(--row-small);
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--surface-high);
   }
 
   .step-btn {
-    border: 0;
-    background: transparent;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    font-family: var(--app-font-sans);
-    font-size: 13px;
-    font-weight: 500;
-    width: 24px;
-    height: 24px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .step-btn:hover:not(:disabled) {
-    background: var(--md-sys-color-surface-container-high, #e6ecf6);
-  }
-
-  .step-btn:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: -2px;
+    width: calc(var(--row-small) - 6px);
+    height: calc(var(--row-small) - 6px);
+    padding: 0;
   }
 
   .step-btn:disabled {
-    opacity: 0.38;
-    cursor: not-allowed;
+    --fill: transparent;
+  }
+
+  .step-btn .icon {
+    width: 16px;
+    height: 16px;
   }
 
   .step-val {
     min-width: 18px;
     text-align: center;
-    font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
   }
 
-  /* Reviewer (@escalator) & Taboo row (M3 tonal container) */
-  .escalator-row {
+  /* ── Reviewer and taboo fields: tonal wells with floating labels ── */
+  .fields {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .field {
+    position: relative;
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+
+  .field select,
+  .field input {
+    appearance: none;
+    width: 100%;
+    height: 56px;
+    margin: 0;
+    padding: 22px 16px 6px;
+    border: 0;
     border-radius: 12px;
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    min-width: 0;
+    background: var(--surface-container);
+    box-shadow: inset 0 0 0 1px var(--outline);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    transition: box-shadow var(--fast);
   }
 
-  .field-label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
+  .field select {
+    padding-right: 44px;
+    cursor: pointer;
+  }
+
+  .field option,
+  .field optgroup {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+
+  .field label {
+    position: absolute;
+    top: 18px;
+    left: 16px;
+    right: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--on-surface-variant);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+    pointer-events: none;
+    transform-origin: 0 0;
+    transition: transform 380ms var(--spatial);
   }
 
-  .escalator-row select,
-  .escalator-row input[type="text"] {
-    font-family: var(--app-font-sans);
-    font-size: 12.5px;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-    background: var(--md-sys-color-surface-container-lowest, #ffffff);
-    border: 1px solid var(--md-sys-color-outline, #747775);
-    border-radius: 8px;
-    padding: 6px 10px;
-    height: 34px;
-    min-width: 0;
-    max-width: 100%;
+  .field select ~ label,
+  .field input:is(:focus, :not(:placeholder-shown)) ~ label {
+    transform: translateY(-11px) scale(0.75);
   }
 
-  .escalator-row select {
-    flex: 1 1 200px;
+  .field .icon {
+    position: absolute;
+    top: 18px;
+    right: 14px;
+    width: 20px;
+    height: 20px;
+    color: var(--on-surface-variant);
+    pointer-events: none;
   }
 
-  .escalator-row input[type="text"] {
-    flex: 1 1 220px;
-  }
-
-  .escalator-row select:focus-visible,
-  .escalator-row input[type="text"]:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 1px;
-    border-color: var(--md-sys-color-primary, #0b57d0);
-  }
-
-  /* Selected seat pills */
+  /* ── Selected seats ── */
   .roster-pills-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
     align-items: center;
-    min-width: 0;
+    gap: 8px;
   }
 
   .roster-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 9px;
+    height: 28px;
+    padding: 0 4px 0 11px;
     border-radius: 9999px;
-    font-size: 11.5px;
+    background: var(--surface-high);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    background: var(--md-sys-color-surface-container, #edf2fa);
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    color: var(--md-sys-color-on-surface, #1f1f1f);
     max-width: 100%;
   }
 
@@ -804,40 +802,44 @@
     white-space: nowrap;
   }
 
-  .roster-pill button {
-    border: 0;
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    cursor: pointer;
-    padding: 0 2px;
-    font-size: 14px;
-    line-height: 1;
-    border-radius: 4px;
-    flex: 0 0 auto;
+  .roster-pill .step-btn {
+    width: 20px;
+    height: 20px;
+    color: var(--on-surface-variant);
+    flex: none;
   }
 
-  .roster-pill button:hover {
-    color: var(--md-sys-color-on-surface, #1f1f1f);
+  .roster-pill .icon {
+    width: 14px;
+    height: 14px;
   }
 
-  .roster-pill button:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 1px;
-  }
-
-  /* Actionable validation alert (e.g. Max mode with < 2 seats) */
-  .validation-banner {
+  /* ── Messages ── */
+  .validation-banner,
+  .launched-banner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--md-sys-color-error-container, #f9dedc);
-    color: var(--md-sys-color-on-error-container, #410e0b);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-error, #b3261e) 32%, transparent);
-    font-size: 12.5px;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .validation-banner {
+    background: var(--error-container);
+    color: var(--on-error-container);
+  }
+
+  .launched-banner {
+    background: var(--tertiary-container);
+    color: var(--on-tertiary-container);
+  }
+
+  .validation-banner .btn,
+  .launched-banner .btn {
+    color: inherit;
+    box-shadow: inset 0 0 0 1px currentColor;
   }
 
   .validation-copy {
@@ -848,230 +850,162 @@
     min-width: 0;
   }
 
-  .validation-icon {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-    margin-top: 1px;
-  }
-
-  .validation-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .val-btn {
-    height: 30px;
-    padding: 0 11px;
-    border-radius: 9999px;
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-on-error-container, #410e0b) 35%, transparent);
-    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest, #ffffff) 75%, transparent);
-    color: var(--md-sys-color-on-error-container, #410e0b);
-    font-family: var(--app-font-sans);
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  :root[data-theme='dark'] .val-btn {
-    background: color-mix(in srgb, var(--md-sys-color-surface-container-low, #131820) 65%, transparent);
-  }
-
-  .val-btn:hover {
-    border-color: currentColor;
-  }
-
-  .val-btn:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-    outline-offset: 2px;
-  }
-
-  /* Footer */
-  .footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    min-width: 0;
-  }
-
-  .status-text {
-    font-size: 12px;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    flex: 1 1 200px;
-    min-width: 0;
-  }
-
-  .status-text.warn {
-    color: #8a4b00;
-  }
-
-  :root[data-theme='dark'] .status-text.warn {
-    color: #fcd34d;
-  }
-
-  .status-text.ok {
-    color: var(--md-sys-color-tertiary, #146c2e);
-    font-weight: 500;
-  }
-
-  .status-text.err {
-    color: var(--md-sys-color-error, #b3261e);
-    font-weight: 500;
-  }
-
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 0 0 auto;
-  }
-
-  /* Launch button & Reset button height alignment */
-  #btn-launch.glg-btn {
-    height: var(--glg-row-md, 40px);
-    padding: 0 20px;
-    font-size: 13px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-
-  #btn-reset-mode.glg-btn {
-    height: var(--glg-row-sm, 32px);
-    padding: 0 13px;
-    font-size: 12px;
-    font-weight: 500;
-  }
-
-  /* Fallback copy box & launched banner */
-  .fallback-box {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-  }
-
-  .fallback-box pre {
-    margin: 0;
-    font-family: var(--app-font-mono);
-    font-size: 11.5px;
-    white-space: pre-wrap;
-    word-break: break-word;
-    color: var(--md-sys-color-on-surface, #1f1f1f);
-  }
-
-  .state-view {
-    padding: 20px;
-    text-align: center;
-    color: var(--md-sys-color-on-surface-variant, #444746);
-    font-size: 13px;
-    border-radius: 14px;
-    background: var(--md-sys-color-surface-container-low, #f3f6fc);
-    border: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-  }
-
-  .launched-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 12px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--md-sys-color-tertiary-container, #c4eed0);
-    color: var(--md-sys-color-on-tertiary-container, #072711);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-tertiary, #146c2e) 32%, transparent);
-    text-align: left;
-  }
-
   .launched-title {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
-    color: var(--md-sys-color-on-tertiary-container, #072711);
     font-variant-numeric: tabular-nums;
   }
 
   .launched-sub {
-    margin-top: 2px;
-    font-size: 12px;
-    color: var(--md-sys-color-on-tertiary-container, #072711);
-    opacity: 0.9;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* Responsive stacking for narrow viewports */
+  .state-view {
+    padding: 24px;
+    border-radius: 20px;
+    background: var(--surface-container);
+    color: var(--on-surface-variant);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+
+  .status-text {
+    flex: 1 1 200px;
+    min-width: 0;
+    color: var(--on-surface-variant);
+  }
+
+  .status-text.warn { color: var(--warning); }
+  .status-text.err { color: var(--error); font-weight: 500; }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fallback-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--surface-container);
+  }
+
+  .fallback-box pre {
+    margin: 0;
+    font-family: var(--font-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   @media (max-width: 660px) {
     .mode-strategy-band {
       grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
+      padding: 16px;
     }
 
-    .strategy-panel {
-      padding-left: 0;
-      padding-top: 10px;
-      border-left: 0;
-      border-top: 1px solid var(--md-sys-color-outline-variant, #c4c7c5);
-    }
-  }
-
-  @media (max-width: 500px) {
-    .app {
-      padding: 12px;
-    }
-
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .mode-tabs .glg-tab {
-      padding: 0 11px;
-    }
-
-    .footer {
+    .mode-control-col {
       align-items: stretch;
     }
 
-    .actions {
+    .mode-tabs {
+      display: grid;
+    }
+
+    .actions,
+    .launch {
       width: 100%;
-      justify-content: flex-end;
+    }
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --row-small: 44px;
+      --row-default: 48px;
+    }
+
+    .roster-pill {
+      height: 44px;
+    }
+
+    .roster-pill .step-btn {
+      width: 44px;
+      height: 44px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .card, .lvl-btn, .tool-btn, .fam-filter-btn, .check {
+    *, *::before, *::after {
       transition: none !important;
     }
   }
 
+  /* No transparency: solid tonal surfaces, same shape and behavior */
   @media (prefers-reduced-transparency: reduce) {
-    .mode-tabs.glg-tabs {
-      background: var(--md-sys-color-surface-container-high, #e6ecf6) !important;
-      border-color: var(--md-sys-color-outline, #747775);
+    .glass {
+      backdrop-filter: none !important;
+    }
+
+    .glass::before,
+    .glass::after {
+      display: none;
+    }
+
+    .mode-tabs {
+      background: var(--surface-highest);
+    }
+
+    [data-glass="live"] .mode-lens {
+      background: var(--surface-high);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+    }
+
+    [data-glass="live"] .launch:enabled {
+      --tint: var(--primary) !important;
+      box-shadow: none;
     }
   }
 </style>
 </head>
 <body>
+<!-- Icons: Material Symbols Rounded (Apache 2.0) -->
+<svg class="sprite" aria-hidden="true">
+  <defs id="lens-filters"></defs>
+  <symbol id="i-bolt" viewBox="0 -960 960 960"><path d="m422-232 207-248H469l29-227-185 267h139l-30 208Zm-62-128H236q-24 0-35.5-21.5T203-423l299-430q10-14 26-19.5t33 .5q17 6 25 21t6 32l-32 259h155q26 0 36.5 23t-6.5 43L416-100q-11 13-27 17t-31-3q-15-7-23.5-21.5T328-139l32-221Zm111-110Z"/></symbol>
+  <symbol id="i-bolt-filled" viewBox="0 -960 960 960"><path d="M360-360H236q-24 0-35.5-21.5T203-423l299-430q10-14 26-19.5t33 .5q17 6 25 21t6 32l-32 259h155q26 0 36.5 23t-6.5 43L416-100q-11 13-27 17t-31-3q-15-7-23.5-21.5T328-139l32-221Z"/></symbol>
+  <symbol id="i-auto_awesome" viewBox="0 -960 960 960"><path d="m706-706-70-32q-6-3-8.5-8t-2.5-10q0-5 2.5-10t8.5-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 8.5t-10 2.5q-5 0-10-2.5t-8-8.5l-32-70ZM260-380l-160-73q-9-4-13-11.5T83-480q0-8 4-15.5t13-11.5l160-73 73-160q4-9 11.5-13t15.5-4q8 0 15.5 4t11.5 13l73 160 160 73q9 4 13 11.5t4 15.5q0 8-4 15.5T620-453l-160 73-73 160q-4 9-11.5 13t-15.5 4q-8 0-15.5-4T333-220l-73-160Zm100 26 40-86 86-40-86-40-40-86-40 86-86 40 86 40 40 86Zm350 204-70-32q-6-3-9-8t-3-10q0-5 3-10t9-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 9t-10 3q-5 0-10-3t-8-9l-32-70ZM360-480Z"/></symbol>
+  <symbol id="i-auto_awesome-filled" viewBox="0 -960 960 960"><path d="m706-706-70-32q-6-3-8.5-8t-2.5-10q0-5 2.5-10t8.5-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 8.5t-10 2.5q-5 0-10-2.5t-8-8.5l-32-70ZM260-380l-160-73q-9-4-13-11.5T83-480q0-8 4-15.5t13-11.5l160-73 73-160q4-9 11.5-13t15.5-4q8 0 15.5 4t11.5 13l73 160 160 73q9 4 13 11.5t4 15.5q0 8-4 15.5T620-453l-160 73-73 160q-4 9-11.5 13t-15.5 4q-8 0-15.5-4T333-220l-73-160Zm450 230-70-32q-6-3-9-8t-3-10q0-5 3-10t9-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 9t-10 3q-5 0-10-3t-8-9l-32-70Z"/></symbol>
+  <symbol id="i-stacks" viewBox="0 -960 960 960"><path d="M460.5-413.5Q451-416 442-421L104-605q-11-6-15.5-15T84-640q0-11 4.5-20t15.5-15l338-184q9-5 18.5-7.5T480-869q10 0 19.5 2.5T518-859l338 184q11 6 15.5 15t4.5 20q0 11-4.5 20T856-605L518-421q-9 5-18.5 7.5T480-411q-10 0-19.5-2.5ZM480-491l273-149-273-149-273 149 273 149Zm0-149Zm0 309 314-171q2-1 19-5 17 0 28.5 11.5T853-467q0 11-5 20t-16 15L518-261q-9 5-18.5 7.5T480-251q-10 0-19.5-2.5T442-261L128-432q-11-6-16-15t-5-20q0-17 11.5-28.5T147-507q5 0 9.5 1.5t9.5 3.5l314 171Zm0 160 314-171q2-1 19-5 17 0 28.5 11.5T853-307q0 11-5 20t-16 15L518-101q-9 5-18.5 7.5T480-91q-10 0-19.5-2.5T442-101L128-272q-11-6-16-15t-5-20q0-17 11.5-28.5T147-347q5 0 9.5 1.5t9.5 3.5l314 171Z"/></symbol>
+  <symbol id="i-stacks-filled" viewBox="0 -960 960 960"><path d="M460.5-413.5Q451-416 442-421L104-605q-11-6-15.5-15T84-640q0-11 4.5-20t15.5-15l338-184q9-5 18.5-7.5T480-869q10 0 19.5 2.5T518-859l338 184q11 6 15.5 15t4.5 20q0 11-4.5 20T856-605L518-421q-9 5-18.5 7.5T480-411q-10 0-19.5-2.5ZM480-331l314-171q2-1 19-5 17 0 28.5 11.5T853-467q0 11-5 20t-16 15L518-261q-9 5-18.5 7.5T480-251q-10 0-19.5-2.5T442-261L128-432q-11-6-16-15t-5-20q0-17 11.5-28.5T147-507q5 0 9.5 1.5t9.5 3.5l314 171Zm0 160 314-171q2-1 19-5 17 0 28.5 11.5T853-307q0 11-5 20t-16 15L518-101q-9 5-18.5 7.5T480-91q-10 0-19.5-2.5T442-101L128-272q-11-6-16-15t-5-20q0-17 11.5-28.5T147-347q5 0 9.5 1.5t9.5 3.5l314 171Z"/></symbol>
+  <symbol id="i-close" viewBox="0 -960 960 960"><path d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z"/></symbol>
+  <symbol id="i-add" viewBox="0 -960 960 960"><path d="M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"/></symbol>
+  <symbol id="i-remove" viewBox="0 -960 960 960"><path d="M240-440q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h480q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H240Z"/></symbol>
+  <symbol id="i-error" viewBox="0 -960 960 960"><path d="M508.5-291.5Q520-303 520-320t-11.5-28.5Q497-360 480-360t-28.5 11.5Q440-337 440-320t11.5 28.5Q463-280 480-280t28.5-11.5Zm0-160Q520-463 520-480v-160q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640v160q0 17 11.5 28.5T480-440q17 0 28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></symbol>
+  <symbol id="i-expand_more" viewBox="0 -960 960 960"><path d="M465-364.5q-7-2.5-13-8.5L268-557q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-373q-6 6-13 8.5t-15 2.5q-8 0-15-2.5Z"/></symbol>
+  <symbol id="i-rocket_launch" viewBox="0 -960 960 960"><path d="M284-506q14-28 29-54t33-52l-56-11-84 84 78 33Zm482-275q-70 2-149.5 41T472-636q-42 42-75 90t-49 90l114 113q42-16 90-49t90-75q65-65 104-144t41-149q0-4-1.5-8t-4.5-7q-3-3-7-4.5t-8-1.5ZM523-597.5q0-33.5 23-56.5t57-23q34 0 57 23t23 56.5q0 33.5-23 56.5t-57 23q-34 0-57-23t-23-56.5ZM512-279l33 79 84-84-11-56q-26 18-52 32.5T512-279Zm351-534q8 110-36 214.5T688-399l20 99q4 20-2 39t-20 33L560-102q-15 15-36 11.5T495-114l-61-143-171-171-143-61q-20-8-24-29t11-36l126-126q14-14 33.5-20t39.5-2l99 20q95-95 199.5-139T819-857q8 1 16 4.5t14 9.5q6 6 9.5 14t4.5 16ZM157-321q35-35 85.5-35.5T328-322q35 35 34.5 85.5T327-151q-48 48-113.5 57T82-76q9-66 18-131.5T157-321Zm57 56q-17 17-23.5 41T180-175q25-4 49-10t41-23q12-12 13-29t-11-29q-12-12-29-11.5T214-265Z"/></symbol>
+</svg>
 <div id="root" class="app">
   <div id="view-loading" class="state-view">Loading available models…</div>
   <div id="view-empty" class="state-view" hidden>No available models with remaining quota were returned.</div>
-  <div id="view-launched" class="state-view launched-banner" hidden>
+  <div id="view-launched" class="launched-banner" hidden>
     <div class="title-wrap">
       <div id="launched-title" class="launched-title"></div>
       <div id="launched-sub" class="launched-sub"></div>
     </div>
-    <button id="btn-edit-roster" class="tool-btn" type="button">Edit roster</button>
+    <button id="btn-edit-roster" class="btn" type="button">Edit roster</button>
   </div>
 
   <main id="view-selector" class="selector-shell" hidden>
@@ -1080,50 +1014,36 @@
         <h1 class="title">Entropy Swarm — Select models</h1>
         <p id="topic-line" class="topic"></p>
       </div>
-      <div class="header-badges">
-        <span id="roster-badge" class="summary-pill tabular"></span>
-      </div>
+      <span id="roster-badge" class="badge"></span>
     </header>
 
     <section class="mode-strategy-band" aria-label="Brainstorm mode and live strategy">
       <div class="mode-control-col">
-        <span id="mode-label" class="section-eyebrow">Brainstorm mode</span>
-        <div
-          id="mode-tabs"
-          class="glg-tabs mode-tabs"
-          data-glg-component="tabs"
-          role="tablist"
-          aria-labelledby="mode-label"
-          data-glg-backdrop
-        >
-          <button class="glg-tab" type="button" role="tab" id="tab-quick" data-value="quick" aria-selected="true">
-            <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M11.5 2.5L4.75 11h4.5L8.5 17.5 15.25 9h-4.5l.75-6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            </svg>
+        <span id="mode-label" class="section-label">Brainstorm mode</span>
+        <div id="mode-tabs" class="mode-tabs" role="tablist" aria-labelledby="mode-label">
+          <span id="mode-lens" class="mode-lens glass" aria-hidden="true"></span>
+          <button class="mode-tab" type="button" role="tab" id="tab-quick" data-value="quick" aria-controls="strategy-panel" aria-selected="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-bolt"/><use class="filled" href="#i-bolt-filled"/></svg>
             <span>Quick</span>
           </button>
-          <button class="glg-tab" type="button" role="tab" id="tab-high" data-value="high" aria-selected="false">
-            <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M10 2.5l1.9 4.7 4.6 1.8-4.6 1.8L10 15.5l-1.9-4.7L3.5 9l4.6-1.8L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            </svg>
+          <button class="mode-tab" type="button" role="tab" id="tab-high" data-value="high" aria-controls="strategy-panel" aria-selected="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-auto_awesome"/><use class="filled" href="#i-auto_awesome-filled"/></svg>
             <span>High</span>
           </button>
-          <button class="glg-tab" type="button" role="tab" id="tab-max" data-value="max" aria-selected="false">
-            <svg class="mode-tab-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M10 3L3 6.75 10 10.5l7-3.75L10 3Zm-7 7.25L10 14l7-3.75M3 13.5L10 17.25 17 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <button class="mode-tab" type="button" role="tab" id="tab-max" data-value="max" aria-controls="strategy-panel" aria-selected="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-stacks"/><use class="filled" href="#i-stacks-filled"/></svg>
             <span>Max</span>
           </button>
         </div>
       </div>
 
-      <div id="strategy-panel" class="strategy-panel" role="region" aria-label="Active mode strategy">
+      <div id="strategy-panel" class="strategy-panel" role="tabpanel" aria-labelledby="tab-quick">
         <div class="strategy-top">
           <p id="strategy-headline" class="strategy-headline tabular"></p>
           <div class="strategy-tags">
-            <span id="custom-roster-badge" class="custom-pill" hidden>Custom roster</span>
-            <span id="strategy-cost-badge" class="cost-badge" data-cost="low">
-              <span class="cost-dot" aria-hidden="true"></span>
+            <span id="custom-roster-badge" class="badge badge-custom" hidden>Custom roster</span>
+            <span id="strategy-cost-badge" class="badge" data-cost="low">
+              <span class="dot" aria-hidden="true"></span>
               <span id="strategy-cost-text">Low time &amp; token cost</span>
             </span>
           </div>
@@ -1133,68 +1053,69 @@
       </div>
     </section>
 
-    <div class="toolbar" role="toolbar" aria-label="Roster and thinking controls">
-      <div class="toolbar-group">
-        <span class="toolbar-label">Roster:</span>
-        <button id="btn-reset-mode" class="glg-btn glg-btn-tonal glg-btn-sm" data-glg-component="button" type="button">Reset to Quick default</button>
-        <button id="btn-last-used" class="tool-btn" type="button" hidden>Last used</button>
-        <button id="btn-clear" class="tool-btn" type="button">Clear</button>
+    <div class="toolbar">
+      <div class="toolbar-group" role="group" aria-labelledby="roster-label">
+        <span id="roster-label" class="section-label">Roster</span>
+        <button id="btn-reset-mode" class="btn btn-tonal" type="button">Reset to Quick default</button>
+        <button id="btn-last-used" class="btn btn-outlined" type="button" hidden>Last used</button>
+        <button id="btn-clear" class="btn btn-text" type="button">Clear</button>
       </div>
       <div id="set-all-group" class="toolbar-group" hidden>
-        <span class="toolbar-label">Set all thinking:</span>
-        <div id="set-all-buttons" class="toolbar-group"></div>
+        <span id="set-all-label" class="section-label">Set all thinking</span>
+        <div id="set-all-buttons" class="btn-group" role="toolbar" aria-labelledby="set-all-label"></div>
       </div>
     </div>
 
-    <div id="family-filter-row" class="family-filter-row" role="group" aria-label="Filter by model family" hidden></div>
+    <div id="family-filter-row" class="toolbar-group" role="group" aria-label="Filter by model family" hidden></div>
 
     <div id="catalog-container" class="catalog-container"></div>
 
-    <div class="escalator-row">
-      <label class="field-label" for="escalator-select">@escalator (Reviewer):</label>
-      <select id="escalator-select" aria-label="Escalator model"></select>
-      <input id="taboo-input" type="text" aria-label="Optional taboo clichés" placeholder="Optional taboo clichés (comma-separated)…" hidden>
+    <div class="fields">
+      <div class="field">
+        <select id="escalator-select"></select>
+        <label for="escalator-select">Reviewer (@escalator)</label>
+        <svg class="icon" aria-hidden="true"><use href="#i-expand_more"/></svg>
+      </div>
+      <div id="taboo-field" class="field" hidden>
+        <input id="taboo-input" type="text" placeholder=" " autocomplete="off" hidden>
+        <label for="taboo-input">Clichés to ban, comma-separated (optional)</label>
+      </div>
     </div>
 
     <div id="roster-pills-row" class="roster-pills-row" hidden></div>
 
     <div id="validation-banner" class="validation-banner" role="alert" hidden>
       <div class="validation-copy">
-        <svg class="validation-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M10 2.75L18 16.5H2L10 2.75Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M10 8v3.75M10 14.25h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-error"/></svg>
         <span id="validation-text"></span>
       </div>
-      <div class="validation-actions">
-        <button id="btn-val-reset-mode" class="val-btn" type="button">Reset to Quick default</button>
-        <button id="btn-val-switch-high" class="val-btn" type="button">Switch to High</button>
+      <div class="toolbar-group">
+        <button id="btn-val-reset-mode" class="btn" type="button">Reset to Quick default</button>
+        <button id="btn-val-switch-high" class="btn" type="button">Switch to High</button>
       </div>
     </div>
 
     <footer class="footer">
       <span id="footer-status" class="status-text"></span>
       <div class="actions">
-        <button id="btn-launch" class="glg-btn glg-btn-filled" data-glg-component="button" type="button">Launch swarm (0 + 1)</button>
+        <button id="btn-launch" class="launch glass" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-rocket_launch"/></svg>
+          <span id="launch-label">Launch swarm (0 + 1)</span>
+        </button>
       </div>
     </footer>
 
     <div id="fallback-box" class="fallback-box" hidden>
       <pre id="fallback-pre"></pre>
-      <div class="actions">
-        <button id="btn-copy-fallback" class="tool-btn" type="button">Copy launch message</button>
-      </div>
+      <button id="btn-copy-fallback" class="btn btn-tonal" type="button">Copy launch message</button>
     </div>
   </main>
 
   <div id="live-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
-<!-- __GLG_INLINE_JS__ -->
 <script>
 (() => {
   "use strict";
-
-  const GLG = window.GoogleLiquidGlass || null;
 
   const LEVEL_FALLBACK = {
     low: ["low", "medium", "default", "high", "xhigh", "max"],
@@ -1255,47 +1176,261 @@
     return fallback;
   }
 
-  // ── Google Liquid Glass ──
-  // mountGlass() mounts every [data-glg-component] and follows theme, layout, and DOM changes.
-  // Stopping it also releases the WebGL2 context, so collapsed cards in chat history cost nothing.
-  let unmountGlass = null;
+  // ── Liquid glass ──
+  // Each .glass element gets a backdrop-filter that displaces the live pixels behind it along a
+  // curved rim. The browser re-runs the filter whenever the backdrop or the element changes, so
+  // there is no render loop here: the only animation frames are the springs', and they stop at rest.
+  const SPATIAL_FAST = { stiffness: 520, damping: 36 };
+  const SPATIAL = { stiffness: 380, damping: 30 };
+  const FEEL = { swell: 1.012, wobble: 0.42, lean: 2, press: 0.975, stretch: 0.018, pressedCorner: 12 };
+  const MATERIALS = {
+    lens: { bend: 1.15, dispersion: 0.78, frost: 4.5 },
+    tinted: { bend: 0.75, dispersion: 0.35, frost: 8 },
+  };
 
-  function startGlass() {
-    if (unmountGlass || !GLG) return;
-    unmountGlass = GLG.mountGlass(document, {
-      powerPreference: "low-power",
-      pointerWakePad: 36,
-      destroyEngineOnCleanup: true,
-    });
-  }
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Other engines accept this declaration but ignore url() filters on the backdrop.
+  const canBendBackdrop =
+    /Chrome\//.test(navigator.userAgent) && CSS.supports("backdrop-filter", "url(#lens)");
 
-  function stopGlass() {
-    if (!unmountGlass) return;
-    unmountGlass();
-    unmountGlass = null;
-  }
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-  /** The mounted component on an element, or null when the engine is not running. */
-  function glassOn(id) {
-    return unmountGlass ? GLG.getGlassInstance(document.getElementById(id)) : null;
-  }
+  /** Width of the curved rim: half the shorter half-dimension, between 7 and 24 px. */
+  const bevelOf = (w, h) => clamp(Math.min(w, h) / 4, 7, 24);
 
-  function setButton(id, label, disabled) {
-    const btn = document.getElementById(id);
-    const glass = glassOn(id);
-    if (glass) {
-      glass.setLabel(label);
-      glass.setDisabled(disabled);
-    } else {
-      btn.textContent = label;
-      btn.disabled = disabled;
+  /**
+   * Displacement map for a pill: red and green hold the x and y shift, pointing inward, strongest
+   * at the outer edge and zero in the flat center.
+   */
+  function drawDisplacementMap(w, h) {
+    const density = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = w * density;
+    canvas.height = h * density;
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(canvas.width, canvas.height);
+    const radius = Math.min(w, h) / 2;
+    const bevel = bevelOf(w, h);
+    for (let row = 0, i = 0; row < canvas.height; row++) {
+      for (let col = 0; col < canvas.width; col++, i += 4) {
+        const x = (col + 0.5) / density - w / 2;
+        const y = (row + 0.5) / density - h / 2;
+        const dx = Math.sign(x) * Math.max(Math.abs(x) - (w / 2 - radius), 0);
+        const dy = Math.sign(y) * Math.max(Math.abs(y) - (h / 2 - radius), 0);
+        const reach = Math.hypot(dx, dy) || 1;
+        const t = clamp(1 - (radius - reach) / bevel, 0, 1);
+        const bend = t * t * (3 - 2 * t);
+        image.data[i] = Math.round(127.5 - 127.5 * (dx / reach) * bend);
+        image.data[i + 1] = Math.round(127.5 - 127.5 * (dy / reach) * bend);
+        image.data[i + 2] = 128;
+        image.data[i + 3] = 255;
+      }
     }
-    // The engine (98f00e8) swaps lens and matte disabled styling only when an ancestor changes,
-    // so without this a disabled button would keep its colored lens behind unreadable text.
-    btn.parentElement.classList.toggle("has-disabled-action", disabled);
+    ctx.putImageData(image, 0, 0);
+    return canvas.toDataURL();
   }
 
-  window.addEventListener("pagehide", stopGlass);
+  const lensFilters = new Map();
+
+  /** Resolves to the id of an SVG filter for this size and material, ready to use without a flash. */
+  function lensFilter(w, h, material) {
+    const id = `lens-${material}-${w}x${h}`;
+    if (!lensFilters.has(id)) lensFilters.set(id, buildLensFilter(id, w, h, MATERIALS[material]));
+    return lensFilters.get(id);
+  }
+
+  async function buildLensFilter(id, w, h, { bend, dispersion, frost }) {
+    const map = drawDisplacementMap(w, h);
+    const probe = new Image();
+    probe.src = map;
+    await probe.decode();
+
+    // The clear material (0.95) shifts the outer edge by 40% of the bevel; the others scale from it.
+    const shift = 0.4 * bevelOf(w, h) * (bend / 0.95);
+    // Red bends slightly less and blue slightly more than green, which fringes edges in the rim only.
+    const channel = (name, amount, matrix) => `
+      <feDisplacementMap in="frost" in2="map" scale="${2 * shift * amount}" xChannelSelector="R" yChannelSelector="G"/>
+      <feColorMatrix values="${matrix}" result="${name}"/>`;
+    const spread = dispersion / 4;
+    document.getElementById("lens-filters").insertAdjacentHTML("beforeend", `
+      <filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+        x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
+        <feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="${frost / 4}" result="frost"/>
+        ${channel("red", 1 - spread, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0")}
+        ${channel("green", 1, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0")}
+        ${channel("blue", 1 + spread, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0")}
+        <feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="redgreen"/>
+        <feComposite in="redgreen" in2="blue" operator="arithmetic" k2="1" k3="1"/>
+      </filter>`);
+    return id;
+  }
+
+  // One animation loop for all springs; it runs only while something moves.
+  const movingBodies = new Set();
+  let motionRaf = 0;
+  let motionTime = 0;
+
+  function stepMotion(now) {
+    const elapsed = clamp((now - motionTime) / 1000, 0.001, 0.032);
+    motionTime = now;
+    for (const body of movingBodies) {
+      if (!body.step(elapsed)) movingBodies.delete(body);
+    }
+    motionRaf = movingBodies.size > 0 ? requestAnimationFrame(stepMotion) : 0;
+  }
+
+  /** A piece of glass: its lens filter, its springs, and its light. */
+  class GlassBody {
+    constructor(el, material) {
+      this.el = el;
+      this.material = material;
+      this.width = 0;
+      this.height = 0;
+      this.springs = {
+        x: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
+        y: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
+        swell: { ...SPATIAL_FAST, value: 1, target: 1, velocity: 0, rest: 0.0005 },
+        corner: { ...SPATIAL_FAST, value: 0, target: 0, velocity: 0, rest: 0.05 },
+      };
+    }
+
+    /** Match the lens to the element's current size. */
+    fit() {
+      const w = Math.round(this.el.offsetWidth);
+      const h = Math.round(this.el.offsetHeight);
+      if (w === this.width && h === this.height) return;
+      this.width = w;
+      this.height = h;
+      if (w === 0 || h === 0) return;
+      this.set({ corner: h / 2 }, true);
+      if (!canBendBackdrop) return;
+      lensFilter(w, h, this.material).then((id) => {
+        if (w !== this.width || h !== this.height) return;
+        this.el.style.backdropFilter = `url(#${id})`;
+        document.documentElement.dataset.glass = "live";
+      }, () => {
+        // The host blocked the map image: the solid tonal styles stay in place.
+      });
+    }
+
+    set(targets, immediate = false) {
+      for (const [name, target] of Object.entries(targets)) {
+        const spring = this.springs[name];
+        spring.target = target;
+        if (immediate || reducedMotion.matches) {
+          spring.value = target;
+          spring.velocity = 0;
+        }
+      }
+      this.wake();
+    }
+
+    wake() {
+      if (reducedMotion.matches) {
+        this.step(0);
+        return;
+      }
+      movingBodies.add(this);
+      if (!motionRaf) {
+        motionTime = performance.now();
+        motionRaf = requestAnimationFrame(stepMotion);
+      }
+    }
+
+    /** Advance the springs and draw. Returns whether anything is still moving. */
+    step(elapsed) {
+      let moving = false;
+      const substeps = Math.ceil(elapsed / 0.004);
+      for (const s of Object.values(this.springs)) {
+        for (let i = 0; i < substeps; i++) {
+          const dt = elapsed / substeps;
+          s.velocity += (s.stiffness * (s.target - s.value) - s.damping * s.velocity) * dt;
+          s.value += s.velocity * dt;
+        }
+        if (Math.abs(s.target - s.value) < s.rest && Math.abs(s.velocity) < s.rest * 20) {
+          s.value = s.target;
+          s.velocity = 0;
+        } else {
+          moving = true;
+        }
+      }
+      const { x, y, swell, corner } = this.springs;
+      const stretch = Math.min(0.12, FEEL.stretch * Math.abs(x.velocity) / (10 * (this.height || 1)));
+      // A press squashes slightly more vertically than horizontally
+      const squash = Math.min(0, swell.value - 1) * 0.4;
+      this.el.style.transform =
+        `translate(${x.value.toFixed(2)}px, ${y.value.toFixed(2)}px) ` +
+        `scale(${(swell.value * (1 + stretch)).toFixed(4)}, ${(swell.value * (1 - stretch / 2) + squash).toFixed(4)})`;
+      this.el.style.borderRadius = `${Math.max(0, corner.value).toFixed(2)}px`;
+      return moving;
+    }
+
+    /** Respond to a pointer on `zone`: light and swell on hover, compress on press, spring back. */
+    respondTo(zone, { leans = false } = {}) {
+      const hover = (e) => {
+        if (zone.disabled) return;
+        const box = this.el.getBoundingClientRect();
+        const px = e.clientX - box.left;
+        const py = e.clientY - box.top;
+        this.el.style.setProperty("--light-x", `${px.toFixed(1)}px`);
+        this.el.style.setProperty("--light-y", `${py.toFixed(1)}px`);
+        if (leans && !reducedMotion.matches) {
+          this.set({
+            x: clamp(px / box.width - 0.5, -0.5, 0.5) * 2 * FEEL.lean,
+            y: clamp(py / box.height - 0.5, -0.5, 0.5) * 2 * FEEL.lean,
+          });
+        }
+      };
+      zone.addEventListener("pointerenter", (e) => {
+        if (zone.disabled) return;
+        this.el.classList.add("is-lit");
+        if (!reducedMotion.matches) {
+          this.springs.swell.velocity += FEEL.wobble;
+          this.set({ swell: FEEL.swell });
+        }
+        hover(e);
+      });
+      zone.addEventListener("pointermove", hover);
+      zone.addEventListener("pointerdown", (e) => {
+        if (zone.disabled) return;
+        hover(e);
+        this.el.classList.add("is-pressed");
+        if (!reducedMotion.matches) this.set({ swell: FEEL.press, corner: FEEL.pressedCorner });
+      });
+      const release = (swell) => {
+        this.el.classList.remove("is-pressed");
+        this.set({ swell: reducedMotion.matches ? 1 : swell, corner: this.height / 2 });
+      };
+      zone.addEventListener("pointerup", () => release(FEEL.swell));
+      const leave = () => {
+        this.el.classList.remove("is-lit");
+        release(1);
+        if (leans) this.set({ x: 0, y: 0 });
+      };
+      zone.addEventListener("pointerleave", leave);
+      zone.addEventListener("pointercancel", leave);
+    }
+  }
+
+  const modeTabsEl = document.getElementById("mode-tabs");
+  const modeLens = new GlassBody(document.getElementById("mode-lens"), "lens");
+  const launchGlass = new GlassBody(document.getElementById("btn-launch"), "tinted");
+  modeLens.respondTo(modeTabsEl);
+  launchGlass.respondTo(launchGlass.el, { leans: true });
+
+  /** Rest the lens on the selected tab; it glides there unless `immediate`. */
+  function placeModeLens(immediate) {
+    const tab = modeTabsEl.querySelector('[aria-selected="true"]');
+    if (!tab || tab.offsetWidth === 0) return;
+    modeLens.el.style.width = `${tab.offsetWidth}px`;
+    modeLens.el.style.height = `${tab.offsetHeight}px`;
+    modeLens.fit();
+    modeLens.set({ x: tab.offsetLeft, y: tab.offsetTop }, immediate);
+  }
+
+  new ResizeObserver(() => placeModeLens(true)).observe(modeTabsEl);
+  new ResizeObserver(() => launchGlass.fit()).observe(launchGlass.el);
 
   // ── MCP Apps JSON-RPC 2.0 bridge (SEP-1865 / 2026-01-26) ──
   let nextRpcId = 1;
@@ -1571,22 +1706,16 @@
   }
 
   function syncModeTabs(immediate) {
-    const tabsEl = document.getElementById("mode-tabs");
-    if (!tabsEl) return;
-    const glassTabs = glassOn("mode-tabs");
-    if (glassTabs) {
-      glassTabs.select(state.entropyLevel, { immediate: Boolean(immediate), silent: true });
-    } else {
-      const tabs = tabsEl.querySelectorAll('[role="tab"]');
-      tabs.forEach((t) => {
-        const active = t.dataset.value === state.entropyLevel;
-        t.setAttribute("aria-selected", String(active));
-        t.tabIndex = active ? 0 : -1;
-      });
+    for (const tab of modeTabsEl.querySelectorAll('[role="tab"]')) {
+      const active = tab.dataset.value === state.entropyLevel;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active) document.getElementById("strategy-panel").setAttribute("aria-labelledby", tab.id);
     }
+    placeModeLens(immediate);
   }
 
-  function setMode(nextLevel, { fromTabsEvent = false } = {}) {
+  function setMode(nextLevel) {
     const normalized = normalizeMode(nextLevel, null);
     if (!normalized || normalized === state.entropyLevel) return;
     state.entropyLevel = normalized;
@@ -1597,9 +1726,7 @@
       applyModeDefaultSeatsPreservingThinking(normalized);
     }
 
-    if (!fromTabsEvent) {
-      syncModeTabs(false);
-    }
+    syncModeTabs(false);
     updateUI(false);
     announceStrategy(`Switched to ${MODE_META[normalized].label}.`);
   }
@@ -1745,6 +1872,7 @@
     state.errorText = "";
     state.fallbackCommand = "";
     updateUI(false);
+    announcePolite("Launching swarm.");
 
     const msgText = buildLaunchMessage();
 
@@ -1795,22 +1923,48 @@
     return "q-low";
   }
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
   function makeCheckSvg() {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
+    const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 12 12");
-    svg.setAttribute("width", "11");
-    svg.setAttribute("height", "11");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
     svg.setAttribute("fill", "none");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(ns, "path");
+    const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", "M2.2 6.2L4.9 8.8L9.8 3.2");
+    path.setAttribute("pathLength", "1");
     path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", "1.9");
+    path.setAttribute("stroke-width", "1.8");
     path.setAttribute("stroke-linecap", "round");
     path.setAttribute("stroke-linejoin", "round");
     svg.appendChild(path);
     return svg;
+  }
+
+  function makeIcon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", `#i-${name}`);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  /** One tab stop per group: arrows, Home, and End move focus between its buttons. */
+  function bindArrowKeys(group, onMove) {
+    group.addEventListener("keydown", (e) => {
+      const items = Array.from(group.querySelectorAll("button"));
+      const idx = items.indexOf(document.activeElement);
+      const next = { ArrowRight: idx + 1, ArrowLeft: idx - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (idx === -1 || next === undefined) return;
+      e.preventDefault();
+      const item = items[(next + items.length) % items.length];
+      for (const other of items) other.tabIndex = other === item ? 0 : -1;
+      item.focus();
+      if (onMove) onMove(item);
+    });
   }
 
   function rebuildStaticCatalogWidgets() {
@@ -1826,7 +1980,8 @@
       for (const lvl of data.availableLevels) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "tool-btn";
+        btn.className = "segment";
+        btn.tabIndex = setAllButtons.childElementCount === 0 ? 0 : -1;
         btn.textContent = lvl.label;
         btn.title = `Set every model to ${lvl.label} thinking (or closest available)`;
         btn.addEventListener("click", () => setAllThinking(lvl.level));
@@ -1891,17 +2046,14 @@
       section.className = "family-section";
       section.setAttribute("aria-label", `${fam} models`);
 
-      const heading = document.createElement("div");
-      heading.className = "family-heading";
-      const titleSpan = document.createElement("span");
-      titleSpan.className = "family-title";
+      const title = document.createElement("div");
+      title.className = "family-title";
       const dot = document.createElement("span");
-      dot.className = `fam-dot fam-${fam}`;
+      dot.className = `dot fam-${fam}`;
       dot.setAttribute("aria-hidden", "true");
-      titleSpan.appendChild(dot);
-      titleSpan.appendChild(document.createTextNode(fam));
-      heading.appendChild(titleSpan);
-      section.appendChild(heading);
+      title.appendChild(dot);
+      title.appendChild(document.createTextNode(fam));
+      section.appendChild(title);
 
       const grid = document.createElement("div");
       grid.className = "grid";
@@ -1909,26 +2061,24 @@
       for (const model of models) {
         const card = document.createElement("div");
         card.className = "card";
-        card.setAttribute("role", "checkbox");
-        card.setAttribute("aria-checked", "false");
-        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "group");
+        card.setAttribute("aria-label", model.label);
         card.dataset.baseId = model.baseId;
-
         card.addEventListener("click", () => toggleModel(model.baseId));
-        card.addEventListener("keydown", (e) => {
-          if (e.target !== card) return;
+
+        // The checkbox is only the top row: assistive technology hides controls nested in a checkbox.
+        const cardTop = document.createElement("div");
+        cardTop.className = "card-top";
+        cardTop.setAttribute("role", "checkbox");
+        cardTop.setAttribute("aria-checked", "false");
+        cardTop.setAttribute("aria-label", model.label);
+        cardTop.tabIndex = 0;
+        cardTop.addEventListener("keydown", (e) => {
           if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
             toggleModel(model.baseId);
           }
         });
-
-        // Card top
-        const cardTop = document.createElement("div");
-        cardTop.className = "card-top";
-
-        const cardLeft = document.createElement("div");
-        cardLeft.className = "card-left";
 
         const check = document.createElement("span");
         check.className = "check";
@@ -1939,14 +2089,13 @@
         nameEl.className = "model-name";
         nameEl.textContent = model.label;
 
-        cardLeft.appendChild(check);
-        cardLeft.appendChild(nameEl);
-        cardTop.appendChild(cardLeft);
+        cardTop.appendChild(check);
+        cardTop.appendChild(nameEl);
 
         const quotaEl = document.createElement("span");
         quotaEl.className = "quota";
         const qDot = document.createElement("span");
-        qDot.className = "q-dot q-unk";
+        qDot.className = "dot q-unk";
         qDot.setAttribute("aria-hidden", "true");
         const qLabel = document.createElement("span");
         quotaEl.appendChild(qDot);
@@ -1958,20 +2107,21 @@
         cardBottom.className = "card-bottom";
 
         const levelsWrap = document.createElement("div");
-        levelsWrap.className = "levels";
+        levelsWrap.className = "btn-group";
+        levelsWrap.setAttribute("role", "toolbar");
+        levelsWrap.setAttribute("aria-label", `${model.label} thinking level`);
+        levelsWrap.addEventListener("click", (e) => e.stopPropagation());
+        bindArrowKeys(levelsWrap);
         const levelBtnMap = new Map();
 
         for (const v of model.levels) {
           const lBtn = document.createElement("button");
           lBtn.type = "button";
-          lBtn.className = "lvl-btn";
+          lBtn.className = "segment lvl-btn";
           lBtn.textContent = v.label;
           lBtn.title = v.displayName;
           lBtn.setAttribute("aria-pressed", "false");
-          lBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            selectCardLevel(model.baseId, v.level);
-          });
+          lBtn.addEventListener("click", () => selectCardLevel(model.baseId, v.level));
           levelsWrap.appendChild(lBtn);
           levelBtnMap.set(v.level, lBtn);
         }
@@ -1984,7 +2134,7 @@
         const minusBtn = document.createElement("button");
         minusBtn.type = "button";
         minusBtn.className = "step-btn";
-        minusBtn.textContent = "−";
+        minusBtn.appendChild(makeIcon("remove"));
         minusBtn.setAttribute("aria-label", `Remove one ${model.label} seat`);
         minusBtn.title = "Remove seat";
         minusBtn.addEventListener("click", () => adjustCount(model.baseId, -1));
@@ -1996,7 +2146,7 @@
         const plusBtn = document.createElement("button");
         plusBtn.type = "button";
         plusBtn.className = "step-btn";
-        plusBtn.textContent = "+";
+        plusBtn.appendChild(makeIcon("add"));
         plusBtn.setAttribute("aria-label", `Add another ${model.label} seat`);
         plusBtn.title = "Add duplicate seat";
         plusBtn.addEventListener("click", () => adjustCount(model.baseId, 1));
@@ -2015,6 +2165,7 @@
         cardRefs.set(model.baseId, {
           model,
           card,
+          cardTop,
           nameEl,
           quotaEl,
           qDot,
@@ -2034,13 +2185,13 @@
   function updateCardsInPlace() {
     const atMaxSeats = state.ideators.length >= 12;
     for (const ref of cardRefs.values()) {
-      const { model, card, nameEl, quotaEl, qDot, qLabel, levelBtnMap, stepper, valSpan, plusBtn } = ref;
+      const { model, card, cardTop, nameEl, quotaEl, qDot, qLabel, levelBtnMap, stepper, valSpan, plusBtn } = ref;
       const count = countForBase(model.baseId);
       const selected = count > 0;
       const activeVar = getActiveVariant(model);
 
       card.classList.toggle("selected", selected);
-      card.setAttribute("aria-checked", selected ? "true" : "false");
+      cardTop.setAttribute("aria-checked", selected ? "true" : "false");
       nameEl.title = activeVar.displayName;
 
       const qText = activeVar.quotaRemaining || model.quotaRemaining;
@@ -2049,7 +2200,7 @@
 
       if (qText) {
         quotaEl.hidden = false;
-        qDot.className = `q-dot ${quotaDotClass(qPct)}`;
+        qDot.className = `dot ${quotaDotClass(qPct)}`;
         qLabel.textContent = qText;
         quotaEl.title = qReset
           ? `Quota remaining: ${qText} (resets ${qReset})`
@@ -2060,8 +2211,8 @@
 
       for (const [lvl, btn] of levelBtnMap.entries()) {
         const isActive = lvl === activeVar.level;
-        btn.classList.toggle("active", isActive);
         btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        btn.tabIndex = isActive ? 0 : -1;
       }
 
       stepper.hidden = !selected;
@@ -2086,7 +2237,7 @@
     }
 
     const families = ["All", ...data.families];
-    const existing = Array.from(row.querySelectorAll("button.fam-filter-btn"));
+    const existing = Array.from(row.querySelectorAll("button.chip"));
     const needsRebuild =
       existing.length !== families.length ||
       families.some((fam, i) => existing[i].dataset.family !== fam);
@@ -2096,7 +2247,7 @@
       for (const fam of families) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "fam-filter-btn";
+        btn.className = "chip";
         btn.dataset.family = fam;
         btn.addEventListener("click", () => {
           state.familyFilter = fam;
@@ -2106,7 +2257,7 @@
       }
     }
 
-    row.querySelectorAll("button.fam-filter-btn").forEach((btn) => {
+    row.querySelectorAll("button.chip").forEach((btn) => {
       const fam = btn.dataset.family;
       const c = fam === "All" ? state.ideators.length : (famCounts.get(fam) || 0);
       btn.textContent = c > 0 ? `${fam} (${c})` : fam;
@@ -2128,8 +2279,8 @@
     row.hidden = false;
 
     const lbl = document.createElement("span");
-    lbl.className = "toolbar-label";
-    lbl.textContent = "Seats:";
+    lbl.className = "section-label";
+    lbl.textContent = "Seats";
     row.appendChild(lbl);
 
     state.ideators.forEach((s, idx) => {
@@ -2141,7 +2292,7 @@
       pill.className = "roster-pill";
 
       const dot = document.createElement("span");
-      dot.className = `fam-dot fam-${fam}`;
+      dot.className = `dot fam-${fam}`;
       dot.setAttribute("aria-hidden", "true");
 
       const text = document.createElement("span");
@@ -2150,8 +2301,9 @@
 
       const rmBtn = document.createElement("button");
       rmBtn.type = "button";
+      rmBtn.className = "step-btn";
       rmBtn.setAttribute("aria-label", `Remove seat ${idx + 1}: ${disp}`);
-      rmBtn.textContent = "×";
+      rmBtn.appendChild(makeIcon("close"));
       rmBtn.addEventListener("click", () => removeSeatAt(idx));
 
       pill.appendChild(dot);
@@ -2232,7 +2384,6 @@
       viewEmpty.hidden = false;
       viewLaunched.hidden = true;
       viewSelector.hidden = true;
-      stopGlass();
       reportSize();
       return;
     }
@@ -2254,7 +2405,6 @@
       document.getElementById("launched-sub").textContent = escInfo
         ? `${data.topic} · ${cfg.label} · @escalator: ${escInfo.variant.displayName}`
         : `${data.topic} · ${cfg.label}`;
-      stopGlass();
       reportSize();
       return;
     }
@@ -2264,8 +2414,6 @@
     viewEmpty.hidden = true;
     viewLaunched.hidden = true;
     viewSelector.hidden = false;
-
-    startGlass();
 
     // Header
     const topicEl = document.getElementById("topic-line");
@@ -2293,7 +2441,8 @@
     if (resetLabel !== lastResetLabel || resetDisabled !== lastResetDisabled) {
       lastResetLabel = resetLabel;
       lastResetDisabled = resetDisabled;
-      setButton("btn-reset-mode", resetLabel, resetDisabled);
+      resetBtn.textContent = resetLabel;
+      resetBtn.disabled = resetDisabled;
       resetBtn.title = state.customRoster
         ? `Restore ${cfg.label} mode default (${modeDefaultCount} ideators) without changing thinking levels`
         : `Already using ${cfg.label} mode default (${modeDefaultCount} ideators)`;
@@ -2314,6 +2463,7 @@
     }
     const tabooInput = document.getElementById("taboo-input");
     tabooInput.hidden = state.entropyLevel === "quick";
+    document.getElementById("taboo-field").hidden = tabooInput.hidden;
 
     // Roster seat pills
     updateRosterPills();
@@ -2375,11 +2525,14 @@
     const launchLabel = state.sending
       ? "Launching…"
       : `Launch swarm (${state.ideators.length} + 1)`;
-    const launchDisabled = !canLaunch();
+    const launchDisabled = !state.sending && !canLaunch();
     if (launchLabel !== lastLaunchLabel || launchDisabled !== lastLaunchDisabled) {
       lastLaunchLabel = launchLabel;
       lastLaunchDisabled = launchDisabled;
-      setButton("btn-launch", launchLabel, launchDisabled);
+      const launchBtn = document.getElementById("btn-launch");
+      document.getElementById("launch-label").textContent = launchLabel;
+      launchBtn.disabled = launchDisabled;
+      launchBtn.setAttribute("aria-busy", String(state.sending));
     }
 
     // Fallback command box
@@ -2395,15 +2548,11 @@
       fallbackBox.hidden = true;
     }
 
-    // Ensure travelling glass lens aligns once selector becomes visible.
+    // The lens can only be placed once the tabs have a size.
     if (wasHidden || justHydrated) {
-      requestAnimationFrame(() => {
-        syncModeTabs(true);
-        reportSize();
-      });
-    } else {
-      reportSize();
+      syncModeTabs(true);
     }
+    reportSize();
   }
 
   function hydrate(structured) {
@@ -2436,39 +2585,12 @@
 
   // ── Persistent event listeners (bound once) ──
   function bindStaticListeners() {
-    const modeTabsEl = document.getElementById("mode-tabs");
-    modeTabsEl.addEventListener("change", (e) => {
-      const next = normalizeMode(e && e.detail && e.detail.value, null);
-      if (next) {
-        setMode(next, { fromTabsEvent: true });
-      }
-    });
-
-    // Fallback interaction if the glass bundle wasn't injected
     modeTabsEl.addEventListener("click", (e) => {
-      if (glassOn("mode-tabs")) return;
       const tab = e.target.closest('[role="tab"]');
-      if (tab && tab.dataset.value) {
-        setMode(tab.dataset.value, { fromTabsEvent: false });
-      }
+      if (tab) setMode(tab.dataset.value);
     });
-
-    modeTabsEl.addEventListener("keydown", (e) => {
-      if (glassOn("mode-tabs")) return;
-      const tabs = Array.from(modeTabsEl.querySelectorAll('[role="tab"]'));
-      const idx = tabs.indexOf(document.activeElement);
-      if (idx === -1) return;
-      let nextIdx = -1;
-      if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
-      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
-      else if (e.key === "Home") nextIdx = 0;
-      else if (e.key === "End") nextIdx = tabs.length - 1;
-      if (nextIdx !== -1) {
-        e.preventDefault();
-        tabs[nextIdx].focus();
-        setMode(tabs[nextIdx].dataset.value, { fromTabsEvent: false });
-      }
-    });
+    bindArrowKeys(modeTabsEl, (tab) => setMode(tab.dataset.value));
+    bindArrowKeys(document.getElementById("set-all-buttons"));
 
     document.getElementById("btn-reset-mode").addEventListener("click", resetToModeDefault);
     document.getElementById("btn-last-used").addEventListener("click", applyLastUsedSelection);
@@ -2494,16 +2616,12 @@
 
     document.getElementById("btn-val-reset-mode").addEventListener("click", resetToModeDefault);
     document.getElementById("btn-val-switch-high").addEventListener("click", () => {
-      setMode("high", { fromTabsEvent: false });
+      setMode("high");
     });
 
     document.getElementById("btn-edit-roster").addEventListener("click", () => {
       state.launched = false;
       updateUI(false);
-      requestAnimationFrame(() => {
-        syncModeTabs(true);
-        reportSize();
-      });
     });
 
     document.getElementById("btn-copy-fallback").addEventListener("click", async () => {
@@ -2538,10 +2656,7 @@
 
     // Incoming request from host
     if (msg.id !== undefined && msg.method) {
-      if (msg.method === "ping") {
-        postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
-      } else if (msg.method === "ui/resource-teardown") {
-        stopGlass();
+      if (msg.method === "ping" || msg.method === "ui/resource-teardown") {
         postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
       }
       return;

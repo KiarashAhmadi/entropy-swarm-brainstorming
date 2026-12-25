@@ -9,7 +9,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 import unittest
 from pathlib import Path
 from typing import Any
@@ -248,7 +247,6 @@ def _build_host_html(
     card_border: str = "#d4d4d8",
     frame_padding: int = 16,
     frame_width: int | None = None,
-    post_done_url: str | None = None,
 ) -> str:
     if host_capabilities is None:
         host_capabilities = {"message": True, "serverTools": True}
@@ -399,9 +397,6 @@ def _build_host_html(
     const el = document.getElementById("test-result");
     el.textContent = JSON.stringify(obj);
     document.documentElement.setAttribute("data-test-done", "true");
-    if ({_js_json(post_done_url)}) {{
-      fetch({_js_json(post_done_url)}, {{ method: "POST", body: el.textContent }}).catch(() => {{}});
-    }}
   }}
 
   window.addEventListener("message", (event) => {{
@@ -617,10 +612,6 @@ class _SinglePageServer:
     def __init__(self, html_doc: str) -> None:
         self._body = html_doc.encode("utf-8")
         body = self._body
-        done_event = threading.Event()
-        done_payload: list[str] = []
-        self._done_event = done_event
-        self._done_payload = done_payload
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self) -> None:
@@ -630,34 +621,12 @@ class _SinglePageServer:
                 self.end_headers()
                 self.wfile.write(body)
 
-            def do_POST(self) -> None:
-                if self.path != "/__done":
-                    self.send_response(404)
-                    self.end_headers()
-                    return
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length).decode("utf-8")
-                if not done_payload:
-                    done_payload.append(raw)
-                done_event.set()
-                self.send_response(204)
-                self.end_headers()
-
             def log_message(self, format: str, *args: Any) -> None:
                 return
 
         self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._server.server_address[1]}/"
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
-
-    def wait_done(self, timeout: float, proc: subprocess.Popen[str]) -> str | None:
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            if self._done_event.wait(timeout=0.25):
-                return self._done_payload[0] if self._done_payload else None
-            if proc.poll() is not None:
-                return self._done_payload[0] if self._done_payload else None
-        return self._done_payload[0] if self._done_payload else None
 
     def __enter__(self) -> "_SinglePageServer":
         self._thread.start()
@@ -687,10 +656,8 @@ class HeadlessSelectorHarness:
         save_tool_mode: str = "ok",
         clipboard_mode: str = "resolve",
         frame_width: int | None = None,
-        enable_webgl2: bool = False,
         reduced_motion: bool = False,
         assert_clean: bool = True,
-        real_time: bool = False,
         timeout_s: float = 60.0,
     ) -> dict[str, Any]:
         host_html = _build_host_html(
@@ -704,7 +671,6 @@ class HeadlessSelectorHarness:
             clipboard_mode=clipboard_mode,
             screenshot_mode=False,
             frame_width=frame_width,
-            post_done_url="/__done" if real_time else None,
         )
         with _SinglePageServer(host_html) as srv, tempfile.TemporaryDirectory(
             prefix="selector-chrome-dom-"
@@ -715,73 +681,34 @@ class HeadlessSelectorHarness:
                 "--headless",
                 f"--user-data-dir={profile_dir}",
                 f"--window-size={width},{height}",
+                "--dump-dom",
+                f"--virtual-time-budget={virtual_time_budget_ms}",
             ]
-            if not real_time:
-                cmd.extend([
-                    "--dump-dom",
-                    f"--virtual-time-budget={virtual_time_budget_ms}",
-                ])
-            if enable_webgl2:
-                cmd.append("--enable-unsafe-swiftshader")
-                if real_time:
-                    cmd.append("--disable-gpu-vsync")
             if reduced_motion:
                 cmd.append("--force-prefers-reduced-motion")
             cmd.append(srv.url)
 
-            if real_time:
-                # Run with genuine wall-clock timers and requestAnimationFrame so Blink's
-                # virtual-time controller cannot advance timers ahead of SwiftShader WebGL2
-                # compositor frames or exhaust budgets while springs/teardown settle.
-                stderr_path = Path(tmpdir) / "chrome-stderr.log"
-                with stderr_path.open("w+", encoding="utf-8") as stderr_file:
-                    proc_rt = subprocess.Popen(
-                        cmd,
-                        stdout=subprocess.DEVNULL,
-                        stderr=stderr_file,
-                        text=True,
-                    )
-                    try:
-                        raw_result = srv.wait_done(timeout=timeout_s, proc=proc_rt)
-                    finally:
-                        if proc_rt.poll() is None:
-                            proc_rt.terminate()
-                            try:
-                                proc_rt.wait(timeout=5)
-                            except subprocess.TimeoutExpired:
-                                proc_rt.kill()
-                                proc_rt.wait(timeout=5)
-                    stderr_file.seek(0)
-                    stderr_text = stderr_file.read()
-                if not raw_result:
-                    raise AssertionError(
-                        f"Timed out waiting for real-time Chrome scenario result "
-                        f"(rc={proc_rt.returncode}, timeout={timeout_s}s). "
-                        f"stderr={stderr_text[:600]}"
-                    )
-                parsed = json.loads(raw_result)
-            else:
-                proc = subprocess.run(
-                    cmd,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_s,
-                    check=False,
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+                check=False,
+            )
+            if proc.returncode != 0:
+                raise AssertionError(
+                    f"Headless Chrome failed (rc={proc.returncode}): {proc.stderr[:600]}"
                 )
-                if proc.returncode != 0:
-                    raise AssertionError(
-                        f"Headless Chrome failed (rc={proc.returncode}): {proc.stderr[:600]}"
-                    )
-                match = re.search(
-                    r'<pre id="test-result"[^>]*>(.*?)</pre>',
-                    proc.stdout,
-                    re.DOTALL,
+            match = re.search(
+                r'<pre id="test-result"[^>]*>(.*?)</pre>',
+                proc.stdout,
+                re.DOTALL,
+            )
+            if not match or not match.group(1).strip():
+                raise AssertionError(
+                    f"Missing #test-result in Chrome DOM output. stderr={proc.stderr[:400]}"
                 )
-                if not match or not match.group(1).strip():
-                    raise AssertionError(
-                        f"Missing #test-result in Chrome DOM output. stderr={proc.stderr[:400]}"
-                    )
-                parsed = json.loads(html.unescape(match.group(1)))
+            parsed = json.loads(html.unescape(match.group(1)))
             if not parsed.get("ok"):
                 raise AssertionError(
                     f"Browser scenario failed: {parsed.get('error')} "
@@ -800,63 +727,6 @@ class HeadlessSelectorHarness:
                     raise AssertionError(f"Unexpected external network requests: {parsed['externalResources']}")
             return parsed["data"]
 
-    def capture_screenshot(
-        self,
-        output_path: Path,
-        *,
-        selector_html: str,
-        payload: dict[str, Any],
-        scenario_js: str = "await ctx.waitForHeightSync(); return {};",
-        width: int = 920,
-        height: int = 920,
-        virtual_time_budget_ms: int = 4500,
-        host_context: dict[str, Any] | None = None,
-        canvas_bg: str = "#f1f3f5",
-        card_border: str = "#d4d4d8",
-        frame_padding: int = 16,
-        frame_width: int | None = None,
-        enable_webgl2: bool = True,
-    ) -> None:
-        host_html = _build_host_html(
-            selector_html,
-            payload=payload,
-            scenario_js=scenario_js,
-            host_capabilities={"message": True, "serverTools": True},
-            host_context=host_context,
-            screenshot_mode=True,
-            canvas_bg=canvas_bg,
-            card_border=card_border,
-            frame_padding=frame_padding,
-            frame_width=frame_width,
-        )
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with _SinglePageServer(host_html) as srv, tempfile.TemporaryDirectory(
-            prefix="selector-chrome-shot-"
-        ) as tmpdir:
-            profile_dir = Path(tmpdir) / "profile"
-            cmd = [
-                str(CHROME_BIN),
-                "--headless",
-                f"--user-data-dir={profile_dir}",
-                f"--window-size={width},{height}",
-                f"--screenshot={output_path}",
-                f"--virtual-time-budget={virtual_time_budget_ms}",
-            ]
-            if enable_webgl2:
-                cmd.append("--enable-unsafe-swiftshader")
-            cmd.append(srv.url)
-            proc = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=60,
-                check=False,
-            )
-            if proc.returncode != 0:
-                raise AssertionError(
-                    f"Headless Chrome screenshot failed (rc={proc.returncode}): {proc.stderr[:600]}"
-                )
-
 
 class TestSelectorUI(unittest.TestCase):
     @classmethod
@@ -867,12 +737,8 @@ class TestSelectorUI(unittest.TestCase):
         cls.selector_html, cls.default_payload = fetch_selector_bundle(level=None)
 
     def test_server_contract_mode_selections_explicit_workers_and_offline_html(self) -> None:
-        # Served HTML checks: < 10 MiB, inline GLG assets, zero unresolved placeholders, zero external URLs
-        self.assertLess(len(self.selector_html.encode("utf-8")), 10 * 1024 * 1024)
-        self.assertNotIn("<!-- __GLG_INLINE_CSS__ -->", self.selector_html)
-        self.assertNotIn("<!-- __GLG_INLINE_JS__ -->", self.selector_html)
-        self.assertEqual(self.selector_html.count('<style id="glg-inline-css">'), 1)
-        self.assertEqual(self.selector_html.count('<script id="glg-inline-js">'), 1)
+        # Served HTML checks: small, self-contained, zero external URLs
+        self.assertLess(len(self.selector_html.encode("utf-8")), 150 * 1024)
         self.assertNotRegex(self.selector_html, r'<link[^>]+href=["\']https?://')
         self.assertNotRegex(self.selector_html, r'<script[^>]+src=["\']https?://')
         self.assertNotRegex(self.selector_html, r'import\s+[^;]+\s+from\s+["\']\./')
@@ -1661,404 +1527,125 @@ class TestSelectorUI(unittest.TestCase):
         self.assertEqual(no_msg["copied"], [no_msg["fallbackText"]])
         self.assertIn("Copied", no_msg["copyBtnText"])
 
-    def test_theme_switching_keyboard_a11y_reduced_motion_viewports_csp_and_webgl2_audit(self) -> None:
-        # 1. Full WebGL2 + Travelling-Lens Settlement + Theme Switching + Keyboard Focus + Section 4 Audit
-        # Uses real_time=True (genuine wall-clock timers & requestAnimationFrame) so Blink virtual time
-        # does not race ahead of SwiftShader WebGL2 frames during GlassLens spring settling or teardown.
-        webgl_data = self.harness.run_scenario(
+    def test_theme_switching_keyboard_a11y_and_viewports(self) -> None:
+        # 1. Themes, keyboard operation, semantics, and launch state
+        data = self.harness.run_scenario(
             selector_html=self.selector_html,
             payload=self.default_payload,
             host_context=LIGHT_HOST_CONTEXT,
-            enable_webgl2=True,
-            real_time=True,
-            timeout_s=90.0,
             scenario_js=f"""
-                const GLG = ctx.win.GoogleLiquidGlass;
+                const $ = (id) => ctx.doc.getElementById(id);
                 const pingRes = await ctx.sendHostRequest("ping", {{}});
-
-                const parseRgb = (str) => {{
-                  const m = String(str).match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/i);
-                  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-                }};
-                const lum = ([r, g, b]) => {{
-                  const f = (c) => {{
-                    const s = c / 255;
-                    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-                  }};
-                  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-                }};
-                const contrast = (fg, bg) => {{
-                  const l1 = lum(fg);
-                  const l2 = lum(bg);
-                  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-                }};
-                const effectiveBg = (el) => {{
-                  let cur = el;
-                  while (cur && cur.nodeType === 1) {{
-                    const bg = ctx.win.getComputedStyle(cur).backgroundColor;
-                    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") return bg;
-                    cur = cur.parentElement;
-                  }}
-                  return ctx.win.getComputedStyle(ctx.doc.body).backgroundColor;
-                }};
-                const readThemeAudit = () => {{
-                  const bodyCs = ctx.win.getComputedStyle(ctx.doc.body);
-                  const titleCs = ctx.win.getComputedStyle(ctx.doc.querySelector(".title"));
-                  const descEl = ctx.doc.getElementById("strategy-desc");
-                  const descCs = ctx.win.getComputedStyle(descEl);
-                  const bodyBg = parseRgb(bodyCs.backgroundColor);
-                  const titleFg = parseRgb(titleCs.color);
-                  const descBg = parseRgb(effectiveBg(descEl));
-                  const descFg = parseRgb(descCs.color);
-                  return {{
-                    themeAttr: ctx.doc.documentElement.getAttribute("data-theme"),
-                    bodyBg: bodyCs.backgroundColor,
-                    bodyColor: bodyCs.color,
-                    titleContrast: bodyBg && titleFg ? contrast(titleFg, bodyBg) : 0,
-                    descContrast: descBg && descFg ? contrast(descFg, descBg) : 0,
-                    canvasCount: ctx.doc.querySelectorAll("canvas").length,
-                  }};
-                }};
-
-                const nextFrame = () => new Promise((resolve) => ctx.win.requestAnimationFrame(resolve));
-                const measureLens = () => {{
-                  const lens = ctx.doc.querySelector(".glg-tabs-lens");
-                  const active = ctx.doc.querySelector('#mode-tabs [aria-selected="true"]');
-                  if (!lens || !active) return null;
-                  const lr = lens.getBoundingClientRect();
-                  const ar = active.getBoundingClientRect();
-                  return {{
-                    active: active.id,
-                    dx: Math.round(lr.left - ar.left),
-                    dy: Math.round(lr.top - ar.top),
-                    dw: Math.round(lr.width - ar.width),
-                    dh: Math.round(lr.height - ar.height),
-                  }};
-                }};
-                const waitLensSettled = async (maxFrames = 160) => {{
-                  let stable = 0;
-                  for (let i = 0; i < maxFrames; i++) {{
-                    await nextFrame();
-                    const m = measureLens();
-                    const st = GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
-                    const aligned = m && Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 && Math.abs(m.dw) <= 1 && Math.abs(m.dh) <= 1;
-                    const idle = !st || (st.isIdle && !st.rafActive);
-                    if (aligned && idle) {{
-                      stable += 1;
-                      if (stable >= 2) {{
-                        return {{ canvasCount: ctx.doc.querySelectorAll("canvas").length, ...m, idle, frames: i + 1 }};
-                      }}
-                    }} else {{
-                      stable = 0;
-                    }}
-                  }}
-                  const st = GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
-                  return {{
-                    canvasCount: ctx.doc.querySelectorAll("canvas").length,
-                    ...measureLens(),
-                    idle: !st || (st.isIdle && !st.rafActive),
-                    frames: maxFrames,
-                  }};
-                }};
-                const waitEngineIdle = async (maxFrames = 120) => {{
-                  for (let i = 0; i < maxFrames; i++) {{
-                    const st = GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
-                    if (!st || (st.isIdle && !st.rafActive)) return st;
-                    await nextFrame();
-                  }}
-                  return GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
-                }};
-
-                await waitEngineIdle(60);
-                const lightAudit = readThemeAudit();
-
-                // Keyboard navigation on #mode-tabs + focus retention + travelling-lens settlement (Quick, High, Max)
-                const tabQuick = ctx.doc.getElementById("tab-quick");
-                tabQuick.focus();
-                ctx.pressKey(tabQuick, "ArrowRight");
-                await nextFrame();
-                await nextFrame();
-                const afterArrowRight = {{
-                  activeId: ctx.doc.activeElement ? ctx.doc.activeElement.id : null,
-                  selectedTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.id,
+                const readTheme = () => ({{
+                  attr: ctx.doc.documentElement.getAttribute("data-theme"),
+                  bg: ctx.win.getComputedStyle(ctx.doc.body).backgroundColor,
+                  title: ctx.win.getComputedStyle(ctx.doc.querySelector(".title")).color,
+                }});
+                const readTabs = () => ({{
+                  focused: ctx.doc.activeElement && ctx.doc.activeElement.id,
+                  selected: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.id,
+                  tabStops: ctx.doc.querySelectorAll('#mode-tabs [tabindex="0"]').length,
+                  panelLabel: $("strategy-panel").getAttribute("aria-labelledby"),
                   seats: ctx.doc.querySelectorAll(".roster-pill").length,
-                  liveText: ctx.doc.getElementById("live-announcer").textContent,
+                  liveText: $("live-announcer").textContent,
+                }});
+
+                const light = readTheme();
+                $("tab-quick").focus();
+                const keys = {{}};
+                for (const key of ["ArrowRight", "End", "Home"]) {{
+                  ctx.pressKey(ctx.doc.activeElement, key);
+                  await ctx.waitFrames(2);
+                  keys[key] = readTabs();
+                }}
+
+                // Card checkbox toggles by keyboard and keeps focus
+                const box = ctx.doc.querySelector('.card[data-base-id="gemini-test-2"] [role="checkbox"]');
+                box.focus();
+                ctx.pressKey(box, " ");
+                await ctx.waitFrames(2);
+                const checkbox = {{ focused: ctx.doc.activeElement === box, checked: box.getAttribute("aria-checked") }};
+                const nestedInCheckbox = ctx.doc.querySelectorAll('[role="checkbox"] button').length;
+
+                // Thinking levels are one tab stop; arrows move focus without changing the level
+                const levels = ctx.doc.querySelector('.card[data-base-id="gemini-test-1"] [role="toolbar"]');
+                const active = levels.querySelector('[aria-pressed="true"]');
+                active.focus();
+                ctx.pressKey(active, "ArrowRight");
+                await ctx.waitFrames(1);
+                const levelKeys = {{
+                  from: active.textContent,
+                  to: ctx.doc.activeElement.textContent,
+                  pressed: levels.querySelector('[aria-pressed="true"]').textContent,
+                  tabStops: levels.querySelectorAll('[tabindex="0"]').length,
                 }};
-                const lensHigh = await waitLensSettled();
 
-                ctx.pressKey(ctx.doc.activeElement, "End");
-                await nextFrame();
-                await nextFrame();
-                const afterEnd = {{
-                  activeId: ctx.doc.activeElement ? ctx.doc.activeElement.id : null,
-                  selectedTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.id,
-                  seats: ctx.doc.querySelectorAll(".roster-pill").length,
-                  liveText: ctx.doc.getElementById("live-announcer").textContent,
-                }};
-                const lensMax = await waitLensSettled();
+                const unnamed = Array.from(ctx.doc.querySelectorAll("button, select, input"))
+                  .filter((el) => !(el.getAttribute("aria-label") || el.textContent.trim() || (el.labels && el.labels.length)))
+                  .map((el) => el.id || el.className);
 
-                ctx.pressKey(ctx.doc.activeElement, "Home");
-                await nextFrame();
-                await nextFrame();
-                const afterHome = {{
-                  activeId: ctx.doc.activeElement ? ctx.doc.activeElement.id : null,
-                  selectedTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.id,
-                  seats: ctx.doc.querySelectorAll(".roster-pill").length,
-                  liveText: ctx.doc.getElementById("live-announcer").textContent,
-                }};
-                const lensQuick = await waitLensSettled();
-
-                // Card keyboard toggle retains focus on card
-                const firstCard = ctx.doc.querySelector('.card[data-base-id="gemini-test-2"]');
-                firstCard.focus();
-                ctx.pressKey(firstCard, " ");
-                await nextFrame();
-                await nextFrame();
-                const cardFocusRetained = ctx.doc.activeElement === firstCard;
-                const cardAriaChecked = firstCard.getAttribute("aria-checked");
-
-                // Switch to dark via host-context-changed (full hostContext)
                 ctx.sendHostContext({_js_json(DARK_HOST_CONTEXT)});
-                await ctx.sleep(100);
-                await waitEngineIdle(60);
-                const darkAudit = readThemeAudit();
-
-                // Theme-only light switch
+                await ctx.sleep(60);
+                const dark = readTheme();
                 ctx.sendHostContext({{ theme: "light" }});
-                await ctx.sleep(100);
-                await waitEngineIdle(60);
-                const lightOnlyAudit = readThemeAudit();
-
-                // Theme-only dark switch
+                await ctx.sleep(60);
+                const lightOnly = readTheme();
                 ctx.sendHostContext({{ theme: "dark" }});
-                await ctx.sleep(100);
-                const engineStats = await waitEngineIdle(60);
-                const darkOnlyAudit = readThemeAudit();
-                const opticalTier = GLG && GLG.getOpticalTier ? GLG.getOpticalTier() : null;
+                await ctx.sleep(60);
+                const darkOnly = readTheme();
 
-                // Section 4 audit: no glass-on-glass, no stacking-context traps on glass ancestors, >=8px standalone gaps
-                const glassSelectors = '.glg-tabs-lens, .glg-btn[data-glg-glass], [data-glg-glass]';
-                const glassEls = Array.from(ctx.doc.querySelectorAll(glassSelectors));
-                let nestedGlassCount = 0;
-                const stackingTraps = [];
-                for (const g of glassEls) {{
-                  if (g.parentElement && g.parentElement.closest(glassSelectors)) {{
-                    nestedGlassCount++;
-                  }}
-                  let cur = g.parentElement;
-                  while (cur && cur !== ctx.doc.body && cur !== ctx.doc.documentElement) {{
-                    const cs = ctx.win.getComputedStyle(cur);
-                    if (
-                      cs.isolation === "isolate" ||
-                      cs.zIndex === "0" ||
-                      (cs.transform && cs.transform !== "none") ||
-                      (cs.opacity && Number(cs.opacity) < 1)
-                    ) {{
-                      stackingTraps.push({{
-                        glassId: g.id || g.className,
-                        ancestor: cur.id || cur.className || cur.tagName,
-                        isolation: cs.isolation,
-                        zIndex: cs.zIndex,
-                        transform: cs.transform,
-                        opacity: cs.opacity,
-                      }});
-                    }}
-                    cur = cur.parentElement;
-                  }}
-                }}
-
-                // Standalone toolbar buttons gap >= 8px
-                const toolbarBtns = Array.from(ctx.doc.querySelectorAll(".toolbar .toolbar-group:first-child button"))
-                  .filter((b) => !b.hidden);
-                let minBtnGap = 999;
-                for (let i = 1; i < toolbarBtns.length; i++) {{
-                  const prev = toolbarBtns[i - 1].getBoundingClientRect();
-                  const cur = toolbarBtns[i].getBoundingClientRect();
-                  if (Math.abs(prev.top - cur.top) < 6) {{
-                    minBtnGap = Math.min(minBtnGap, cur.left - prev.right);
-                  }}
-                }}
-
-                // Wide viewport overflow check
+                const buttons = Array.from(ctx.doc.querySelectorAll(".toolbar .toolbar-group:first-child button"))
+                  .filter((b) => !b.hidden).map((b) => b.getBoundingClientRect());
+                const minBtnGap = Math.min(...buttons.slice(1).map((b, i) => b.left - buttons[i].right));
                 const wideOverflow = ctx.doc.documentElement.scrollWidth - ctx.doc.documentElement.clientWidth;
 
-                // A blocked Launch button turns matte: no lens behind its muted label, and the lens returns after
-                const launchBtn = ctx.doc.getElementById("btn-launch");
-                const waitLaunchLens = async (expected) => {{
-                  for (let i = 0; i < 120; i++) {{
-                    if (launchBtn.hasAttribute("data-glg-webgl-active") === expected) break;
-                    await nextFrame();
-                  }}
-                  return launchBtn.hasAttribute("data-glg-webgl-active");
+                // Launch is busy but keeps focus while it sends
+                $("btn-launch").focus();
+                $("btn-launch").click();
+                const sending = {{
+                  busy: $("btn-launch").getAttribute("aria-busy"),
+                  disabled: $("btn-launch").disabled,
+                  focused: ctx.doc.activeElement === $("btn-launch"),
                 }};
-                ctx.doc.getElementById("btn-clear").click();
-                const blockedLaunch = {{ disabled: launchBtn.disabled, lens: await waitLaunchLens(false) }};
-                ctx.doc.getElementById("btn-reset-mode").click();
-                const readyLaunch = {{ disabled: launchBtn.disabled, lens: await waitLaunchLens(true) }};
-
-                // Verify Launch suspends WebGL2 canvas/context while collapsed, and Edit roster restores it
-                ctx.doc.getElementById("btn-launch").click();
-                await ctx.sleep(250);
-                const launchedCanvasCount = ctx.doc.querySelectorAll("canvas").length;
-                const launchedStats = GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
-                ctx.doc.getElementById("btn-edit-roster").click();
-                await ctx.sleep(200);
-                await waitEngineIdle(60);
-                const resumedCanvasCount = ctx.doc.querySelectorAll("canvas").length;
-                const resumedLens = measureLens();
-
-                // Clean teardown via ui/resource-teardown releases WebGL2 canvas, context, and snapshotter.
+                $("btn-launch").click();
+                await ctx.sleep(80);
+                const sent = ctx.sentMessages.length;
                 const teardownRes = await ctx.sendHostRequest("ui/resource-teardown", {{}});
-                await ctx.sleep(200);
-                await waitEngineIdle(30);
-                const framesAfterTeardown1 = GLG && GLG.getEngineStats ? GLG.getEngineStats().framesRendered : 0;
-                await ctx.sleep(400);
-                const canvasAfterTeardown = ctx.doc.querySelectorAll("canvas").length;
-                const statsAfterTeardown = GLG && GLG.getEngineStats ? GLG.getEngineStats() : null;
 
                 return {{
-                  pingRes,
-                  teardownRes,
-                  opticalTier,
-                  engineStats,
-                  lightAudit,
-                  darkAudit,
-                  lightOnlyAudit,
-                  darkOnlyAudit,
-                  afterArrowRight,
-                  afterEnd,
-                  afterHome,
-                  lensQuick,
-                  lensHigh,
-                  lensMax,
-                  cardFocusRetained,
-                  cardAriaChecked,
-                  nestedGlassCount,
-                  stackingTraps,
-                  minBtnGap,
-                  wideOverflow,
-                  blockedLaunch,
-                  readyLaunch,
-                  launchedCanvasCount,
-                  launchedStats,
-                  resumedCanvasCount,
-                  resumedLens,
-                  canvasAfterTeardown,
-                  framesAfterTeardown1,
-                  statsAfterTeardown,
+                  pingRes, teardownRes, light, dark, lightOnly, darkOnly, keys, checkbox, nestedInCheckbox,
+                  levelKeys, unnamed, minBtnGap, wideOverflow, sending, sent,
                 }};
             """,
         )
+        self.assertEqual(data["pingRes"], {})
+        self.assertEqual(data["teardownRes"], {})
 
-        lens_results: dict[str, Any] = {
-            "lensQuick": webgl_data["lensQuick"],
-            "lensHigh": webgl_data["lensHigh"],
-            "lensMax": webgl_data["lensMax"],
-        }
-        for res in lens_results.values():
-            self.assertEqual(res["canvasCount"], 1)
+        self.assertEqual(data["light"], {"attr": "light", "bg": "rgb(248, 250, 253)", "title": "rgb(31, 31, 31)"})
+        self.assertEqual(data["dark"], {"attr": "dark", "bg": "rgb(14, 18, 24)", "title": "rgb(227, 227, 227)"})
+        self.assertEqual(data["lightOnly"], data["light"])
+        self.assertEqual(data["darkOnly"], data["dark"])
 
-        self.assertEqual(webgl_data["pingRes"], {})
-        self.assertEqual(webgl_data["teardownRes"], {})
-        self.assertEqual(webgl_data["opticalTier"], "webgl2")
+        for key, tab, seats, label in (
+            ("ArrowRight", "tab-high", 3, "High"),
+            ("End", "tab-max", 5, "Max"),
+            ("Home", "tab-quick", 3, "Quick"),
+        ):
+            with self.subTest(key=key):
+                got = data["keys"][key]
+                self.assertEqual((got["focused"], got["selected"], got["panelLabel"]), (tab, tab, tab))
+                self.assertEqual(got["tabStops"], 1)
+                self.assertEqual(got["seats"], seats)
+                self.assertIn(label, got["liveText"])
 
-        self.assertEqual(webgl_data["blockedLaunch"], {"disabled": True, "lens": False})
-        self.assertEqual(webgl_data["readyLaunch"], {"disabled": False, "lens": True})
-
-        # Launch suspends WebGL2 while collapsed; Edit roster restores canvas and aligned lens
-        self.assertEqual(webgl_data["launchedCanvasCount"], 0)
-        self.assertIsNotNone(webgl_data["launchedStats"])
-        self.assertEqual(webgl_data["launchedStats"]["contextCount"], 0)
-        self.assertEqual(webgl_data["launchedStats"]["surfaceCount"], 0)
-        self.assertEqual(webgl_data["resumedCanvasCount"], 1)
-        self.assertIsNotNone(webgl_data["resumedLens"])
-        self.assertLessEqual(abs(webgl_data["resumedLens"]["dx"]), 1)
-
-        # Single WebGL2 canvas invariant across interactions & theme switches; 0 after full teardown
-        self.assertEqual(webgl_data["lightAudit"]["canvasCount"], 1)
-        self.assertEqual(webgl_data["darkAudit"]["canvasCount"], 1)
-        self.assertEqual(webgl_data["lightOnlyAudit"]["canvasCount"], 1)
-        self.assertEqual(webgl_data["darkOnlyAudit"]["canvasCount"], 1)
-        self.assertEqual(webgl_data["canvasAfterTeardown"], 0)
-        self.assertIsNotNone(webgl_data["statsAfterTeardown"])
-        self.assertEqual(webgl_data["statsAfterTeardown"]["contextCount"], 0)
-        self.assertEqual(webgl_data["statsAfterTeardown"]["surfaceCount"], 0)
-        self.assertFalse(
-            webgl_data["statsAfterTeardown"]["rafActive"],
-            f"Expected rafActive === false after teardown, got: {webgl_data['statsAfterTeardown']}",
-        )
-        self.assertEqual(
-            webgl_data["statsAfterTeardown"]["framesRendered"],
-            webgl_data["framesAfterTeardown1"],
-            "Expected zero WebGL2 frames rendered after teardown",
-        )
-
-        # Settled travelling glass lens aligns cleanly with each active mode tab
-        for key in ("lensQuick", "lensHigh", "lensMax"):
-            lens = lens_results[key]
-            self.assertIsNotNone(lens, f"Missing travelling lens measurement for {key}")
-            self.assertTrue(lens["idle"], f"{key} did not settle to idle RAF: {lens}")
-            self.assertLessEqual(abs(lens["dx"]), 1, f"{key} x-offset mismatch: {lens}")
-            self.assertLessEqual(abs(lens["dy"]), 1, f"{key} y-offset mismatch: {lens}")
-            self.assertLessEqual(abs(lens["dw"]), 1, f"{key} width mismatch: {lens}")
-            self.assertLessEqual(abs(lens["dh"]), 1, f"{key} height mismatch: {lens}")
-
-        # Idle RAF settles to false (0% idle GPU)
-        self.assertIsNotNone(webgl_data["engineStats"])
-        self.assertFalse(
-            webgl_data["engineStats"]["rafActive"],
-            f"Expected idle RAF settled (rafActive === false), got: {webgl_data['engineStats']}",
-        )
-
-        # Theme switching & WCAG AA >= 4.5:1 contrast in BOTH light and dark
-        self.assertEqual(webgl_data["lightAudit"]["themeAttr"], "light")
-        self.assertEqual(webgl_data["darkAudit"]["themeAttr"], "dark")
-        self.assertEqual(webgl_data["lightOnlyAudit"]["themeAttr"], "light")
-        self.assertEqual(webgl_data["darkOnlyAudit"]["themeAttr"], "dark")
-        self.assertNotEqual(webgl_data["lightAudit"]["bodyBg"], webgl_data["darkAudit"]["bodyBg"])
-        self.assertEqual(webgl_data["lightOnlyAudit"]["bodyBg"], webgl_data["lightAudit"]["bodyBg"])
-        self.assertEqual(webgl_data["darkOnlyAudit"]["bodyBg"], webgl_data["darkAudit"]["bodyBg"])
-
-        for label in ("lightAudit", "darkAudit"):
-            self.assertGreaterEqual(
-                webgl_data[label]["titleContrast"],
-                4.5,
-                f"Title contrast failed WCAG AA in {label}: {webgl_data[label]}",
-            )
-            self.assertGreaterEqual(
-                webgl_data[label]["descContrast"],
-                4.5,
-                f"Strategy desc contrast failed WCAG AA in {label}: {webgl_data[label]}",
-            )
-
-        # Keyboard navigation & focus retention
-        self.assertEqual(webgl_data["afterArrowRight"]["selectedTab"], "tab-high")
-        self.assertEqual(webgl_data["afterArrowRight"]["activeId"], "tab-high")
-        self.assertEqual(webgl_data["afterArrowRight"]["seats"], 3)
-        self.assertIn("High", webgl_data["afterArrowRight"]["liveText"])
-
-        self.assertEqual(webgl_data["afterEnd"]["selectedTab"], "tab-max")
-        self.assertEqual(webgl_data["afterEnd"]["activeId"], "tab-max")
-        self.assertEqual(webgl_data["afterEnd"]["seats"], 5)
-        self.assertIn("Max", webgl_data["afterEnd"]["liveText"])
-
-        self.assertEqual(webgl_data["afterHome"]["selectedTab"], "tab-quick")
-        self.assertEqual(webgl_data["afterHome"]["activeId"], "tab-quick")
-        self.assertEqual(webgl_data["afterHome"]["seats"], 3)
-        self.assertIn("Quick", webgl_data["afterHome"]["liveText"])
-
-        self.assertTrue(webgl_data["cardFocusRetained"])
-        self.assertEqual(webgl_data["cardAriaChecked"], "true")
-
-        # Section 4 layout & optical invariants
-        self.assertEqual(webgl_data["nestedGlassCount"], 0)
-        self.assertEqual(
-            webgl_data["stackingTraps"],
-            [],
-            f"Found WebGL2 stacking-context traps on glass ancestors: {webgl_data['stackingTraps']}",
-        )
-        self.assertGreaterEqual(webgl_data["minBtnGap"], 7.5)
-        self.assertLessEqual(webgl_data["wideOverflow"], 2)
+        self.assertEqual(data["checkbox"], {"focused": True, "checked": "true"})
+        self.assertEqual(data["nestedInCheckbox"], 0)
+        self.assertEqual(data["levelKeys"], {"from": "High", "to": "Max", "pressed": "High", "tabStops": 1})
+        self.assertEqual(data["unnamed"], [])
+        self.assertGreaterEqual(data["minBtnGap"], 8)
+        self.assertLessEqual(data["wideOverflow"], 2)
+        self.assertEqual(data["sending"], {"busy": "true", "disabled": False, "focused": True})
+        self.assertEqual(data["sent"], 1)
 
         # 2. Narrow viewport (420px window, 396px iframe) zero horizontal overflow
         narrow_data = self.harness.run_scenario(
@@ -2082,193 +1669,6 @@ class TestSelectorUI(unittest.TestCase):
         self.assertLessEqual(narrow_data["tabsRect"], narrow_data["clientWidth"] + 2)
         self.assertLessEqual(narrow_data["panelRect"], narrow_data["clientWidth"] + 2)
 
-        # 3. prefers-reduced-motion: reduce
-        rm_data = self.harness.run_scenario(
-            selector_html=self.selector_html,
-            payload=self.default_payload,
-            reduced_motion=True,
-            scenario_js="""
-                const GLG = ctx.win.GoogleLiquidGlass;
-                ctx.doc.getElementById("tab-max").click();
-                await ctx.waitFrames(2);
-                ctx.doc.getElementById("tab-quick").click();
-                await ctx.waitFrames(2);
-                return {
-                  mediaMatches: ctx.win.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                  glgReducedMotion: GLG && GLG.prefersReducedMotion ? GLG.prefersReducedMotion() : null,
-                  activeTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
-                  seats: ctx.doc.querySelectorAll(".roster-pill").length,
-                };
-            """,
-        )
-        self.assertTrue(rm_data["mediaMatches"])
-        self.assertTrue(rm_data["glgReducedMotion"])
-        self.assertEqual(rm_data["activeTab"], "quick")
-        self.assertEqual(rm_data["seats"], 3)
-
-    def test_visual_screenshots_render_cleanly(self) -> None:
-        export_dir = os.environ.get("ENTROPY_SWARM_SELECTOR_SCREENSHOT_DIR", "").strip()
-        if export_dir:
-            self._render_all_screenshots(Path(export_dir))
-        else:
-            with tempfile.TemporaryDirectory(prefix="selector-shots-") as tmpdir:
-                self._render_all_screenshots(Path(tmpdir))
-
-    def _render_all_screenshots(self, out_dir: Path) -> None:
-        wait_settled_js = """
-            await ctx.waitForHeightSync(3000);
-            const glg = ctx.win.GoogleLiquidGlass;
-            const waitRealRaf = () => new Promise((resolve) => {
-              let done = false;
-              let keepAlive = 0;
-              let guard = 0;
-              const finish = () => {
-                if (done) return;
-                done = true;
-                if (keepAlive) clearInterval(keepAlive);
-                if (guard) clearTimeout(guard);
-                resolve();
-              };
-              keepAlive = setInterval(() => {}, 16);
-              guard = setTimeout(finish, 2000);
-              ctx.win.requestAnimationFrame(finish);
-            });
-            for (let i = 0; i < 120; i++) {
-              const lens = ctx.doc.querySelector(".glg-tabs-lens");
-              const active = ctx.doc.querySelector('#mode-tabs [aria-selected="true"]');
-              const st = glg && glg.getEngineStats ? glg.getEngineStats() : null;
-              let aligned = true;
-              if (lens && active) {
-                const lr = lens.getBoundingClientRect();
-                const ar = active.getBoundingClientRect();
-                aligned = Math.abs(lr.left - ar.left) <= 1 && Math.abs(lr.width - ar.width) <= 1 && Math.abs(lr.top - ar.top) <= 1 && Math.abs(lr.height - ar.height) <= 1;
-              }
-              const idle = !st || (st.isIdle && !st.rafActive);
-              if (aligned && idle) break;
-              await waitRealRaf();
-            }
-            await ctx.waitForHeightSync(3000);
-        """
-        shots = [
-            (
-                "after-light-quick.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js=wait_settled_js + " return {};",
-                    width=920,
-                    height=920,
-                    virtual_time_budget_ms=9000,
-                    host_context=LIGHT_HOST_CONTEXT,
-                    canvas_bg="#f1f3f5",
-                    card_border="#d4d4d8",
-                ),
-            ),
-            (
-                "after-dark-quick.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js=wait_settled_js + " return {};",
-                    width=920,
-                    height=920,
-                    virtual_time_budget_ms=9000,
-                    host_context=DARK_HOST_CONTEXT,
-                    canvas_bg="#090b0f",
-                    card_border="#262b36",
-                ),
-            ),
-            (
-                "after-light-quick-validation.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js=(
-                        'ctx.doc.querySelector(\'.card[data-base-id="gpt-test-1"]\').click(); await ctx.waitFrames(2);'
-                        + wait_settled_js
-                        + " return {};"
-                    ),
-                    width=920,
-                    height=960,
-                    virtual_time_budget_ms=9000,
-                    host_context=LIGHT_HOST_CONTEXT,
-                    canvas_bg="#f1f3f5",
-                    card_border="#d4d4d8",
-                ),
-            ),
-            (
-                "after-light-high.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js='ctx.doc.getElementById("tab-high").click();' + wait_settled_js + " return {};",
-                    width=920,
-                    height=920,
-                    virtual_time_budget_ms=9000,
-                    host_context=LIGHT_HOST_CONTEXT,
-                    canvas_bg="#f1f3f5",
-                    card_border="#d4d4d8",
-                ),
-            ),
-            (
-                "after-light-max.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js='ctx.doc.getElementById("tab-max").click();' + wait_settled_js + " return {};",
-                    width=920,
-                    height=960,
-                    virtual_time_budget_ms=9000,
-                    host_context=LIGHT_HOST_CONTEXT,
-                    canvas_bg="#f1f3f5",
-                    card_border="#d4d4d8",
-                ),
-            ),
-            (
-                "after-dark-max-validation.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js=(
-                        'ctx.doc.getElementById("btn-clear").click(); await ctx.waitFrames(2);'
-                        'ctx.doc.querySelector(\'.card[data-base-id="gemini-test-1"]\').click(); await ctx.waitFrames(2);'
-                        'ctx.doc.getElementById("tab-max").click();'
-                        + wait_settled_js
-                        + " return {};"
-                    ),
-                    width=920,
-                    height=960,
-                    virtual_time_budget_ms=9000,
-                    host_context=DARK_HOST_CONTEXT,
-                    canvas_bg="#090b0f",
-                    card_border="#262b36",
-                ),
-            ),
-            (
-                "after-light-narrow.png",
-                dict(
-                    selector_html=self.selector_html,
-                    payload=self.default_payload,
-                    scenario_js=wait_settled_js + " return {};",
-                    width=420,
-                    height=1480,
-                    virtual_time_budget_ms=9000,
-                    host_context=LIGHT_HOST_CONTEXT,
-                    canvas_bg="#f1f3f5",
-                    card_border="#d4d4d8",
-                    frame_padding=10,
-                    frame_width=380,
-                ),
-            ),
-        ]
-
-        for filename, kwargs in shots:
-            dest = out_dir / filename
-            self.harness.capture_screenshot(dest, **kwargs)
-            self.assertTrue(dest.is_file(), f"Screenshot not created: {dest}")
-            raw = dest.read_bytes()
-            self.assertGreater(len(raw), 4096, f"Screenshot unexpectedly small: {dest}")
-            self.assertTrue(raw.startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid PNG header: {dest}")
 
 
 if __name__ == "__main__":

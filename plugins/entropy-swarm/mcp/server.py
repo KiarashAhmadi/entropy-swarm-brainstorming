@@ -31,11 +31,6 @@ SHORTLIST_APP_URI = "ui://entropy-swarm/shortlist.html"
 APP_MIME_TYPE = "text/html;profile=mcp-app"
 DEFAULT_HTML_PATH = Path(__file__).resolve().parent / "model-selector.html"
 DEFAULT_SHORTLIST_HTML_PATH = Path(__file__).resolve().parent / "shortlist.html"
-GLG_BUNDLE_DIR = Path(__file__).resolve().parent / "vendor" / "google-liquid-glass" / "dist"
-GLG_BUNDLE_CSS_PATH = GLG_BUNDLE_DIR / "google-liquid-glass.bundle.css"
-GLG_BUNDLE_JS_PATH = GLG_BUNDLE_DIR / "google-liquid-glass.bundle.js"
-GLG_CSS_PLACEHOLDER = "<!-- __GLG_INLINE_CSS__ -->"
-GLG_JS_PLACEHOLDER = "<!-- __GLG_INLINE_JS__ -->"
 VALID_MODES = ("quick", "high", "max")
 DEFAULT_MODE = "quick"
 MODE_DEFAULT_WORKERS = {
@@ -816,62 +811,26 @@ def handle_present_shortlist(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_HTML_CACHE: dict[str, tuple[tuple[tuple[str, int, int], ...], str]] = {}
+_HTML_CACHE: dict[Path, tuple[tuple[int, int], str]] = {}
 
 
-def _stat_signature(paths: tuple[Path, ...]) -> tuple[tuple[str, int, int], ...]:
-    sig: list[tuple[str, int, int]] = []
-    for p in paths:
-        st = p.stat()
-        sig.append((str(p), st.st_mtime_ns, st.st_size))
-    return tuple(sig)
-
-
-def _inline_glg_assets(html: str) -> str:
-    if GLG_CSS_PLACEHOLDER in html:
-        css = GLG_BUNDLE_CSS_PATH.read_text(encoding="utf-8")
-        safe_css = css.replace("</style", "<\\/style")
-        html = html.replace(
-            GLG_CSS_PLACEHOLDER,
-            f'<style id="glg-inline-css">\n{safe_css}\n</style>',
-            1,
-        )
-    if GLG_JS_PLACEHOLDER in html:
-        js = GLG_BUNDLE_JS_PATH.read_text(encoding="utf-8")
-        safe_js = js.replace("</script", "<\\/script")
-        html = html.replace(
-            GLG_JS_PLACEHOLDER,
-            f'<script id="glg-inline-js">\n{safe_js}\n</script>',
-            1,
-        )
-    return html
+def read_html(path: Path) -> str:
+    """Read a UI resource, re-reading it only when the file changes."""
+    st = path.stat()
+    sig = (st.st_mtime_ns, st.st_size)
+    cached = _HTML_CACHE.get(path)
+    if cached is None or cached[0] != sig:
+        cached = (sig, path.read_text(encoding="utf-8"))
+        _HTML_CACHE[path] = cached
+    return cached[1]
 
 
 def read_app_html() -> str:
-    html_path = Path(os.environ.get("ENTROPY_SWARM_SELECTOR_HTML") or DEFAULT_HTML_PATH)
-    deps: list[Path] = [html_path]
-    if GLG_BUNDLE_CSS_PATH.is_file():
-        deps.append(GLG_BUNDLE_CSS_PATH)
-    if GLG_BUNDLE_JS_PATH.is_file():
-        deps.append(GLG_BUNDLE_JS_PATH)
-    sig = _stat_signature(tuple(deps))
-    cached = _HTML_CACHE.get("selector")
-    if cached is not None and cached[0] == sig:
-        return cached[1]
-    rendered = _inline_glg_assets(html_path.read_text(encoding="utf-8"))
-    _HTML_CACHE["selector"] = (sig, rendered)
-    return rendered
+    return read_html(Path(os.environ.get("ENTROPY_SWARM_SELECTOR_HTML") or DEFAULT_HTML_PATH))
 
 
 def read_shortlist_html() -> str:
-    html_path = Path(os.environ.get("ENTROPY_SWARM_SHORTLIST_HTML") or DEFAULT_SHORTLIST_HTML_PATH)
-    sig = _stat_signature((html_path,))
-    cached = _HTML_CACHE.get("shortlist")
-    if cached is not None and cached[0] == sig:
-        return cached[1]
-    rendered = html_path.read_text(encoding="utf-8")
-    _HTML_CACHE["shortlist"] = (sig, rendered)
-    return rendered
+    return read_html(Path(os.environ.get("ENTROPY_SWARM_SHORTLIST_HTML") or DEFAULT_SHORTLIST_HTML_PATH))
 
 
 def send_message(msg: dict[str, Any]) -> None:
