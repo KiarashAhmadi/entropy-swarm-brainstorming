@@ -6,7 +6,7 @@
 <title>Entropy Swarm — Select models</title>
 <style>
   /* Google Liquid Glass design values. Tonal surfaces carry the structure; only the mode lens
-     and the Launch button are glass. */
+     and the Launch pill are glass. */
   :root {
     color-scheme: light dark;
 
@@ -27,9 +27,11 @@
     --secondary-container: light-dark(#c2e7ff, #004a77);
     --on-secondary-container: light-dark(#001d35, #c2e7ff);
     --tertiary: light-dark(#146c2e, #6dd58c);
+    --on-tertiary: light-dark(#ffffff, #0a3818);
     --tertiary-container: light-dark(#c4eed0, #0f5223);
     --on-tertiary-container: light-dark(#072711, #c4eed0);
     --error: light-dark(#b3261e, #f2b8b5);
+    --on-error: light-dark(#ffffff, #601410);
     --error-container: light-dark(#f9dedc, #8c1d18);
     --on-error-container: light-dark(#410e0b, #f9dedc);
     --warning: light-dark(#8a4b00, #fcd34d);
@@ -47,22 +49,27 @@
     --elevation-1:
       0 1px 2px light-dark(rgb(15 23 42 / 0.06), rgb(0 0 0 / 0.35)),
       0 1px 3px 1px light-dark(rgb(15 23 42 / 0.04), rgb(0 0 0 / 0.22));
-    --elevation-2:
-      0 2px 6px light-dark(rgb(15 23 42 / 0.07), rgb(0 0 0 / 0.4)),
-      0 6px 16px light-dark(rgb(15 23 42 / 0.06), rgb(0 0 0 / 0.28));
+    --elevation-3:
+      0 4px 12px light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.45)),
+      0 16px 36px light-dark(rgb(15 23 42 / 0.1), rgb(0 0 0 / 0.36));
 
-    --row-small: 32px;
+    --row-compact: 32px;
     --row-default: 40px;
 
     /* Springs sampled as easing curves. Effects are critically damped, so color never overshoots. */
     --effects: linear(0, 0.18, 0.455, 0.671, 0.812, 0.897, 0.945, 0.971, 0.985, 0.992, 1);
     --spatial: linear(0, 0.236, 0.589, 0.837, 0.963, 1.009, 1.017, 1.013, 1.007, 1.002, 1);
-    --fast: 300ms var(--effects);
-    --slow: 480ms var(--effects);
+    --fast: 290ms var(--effects);
+    --default: 360ms var(--effects);
+    --slow: 460ms var(--effects);
 
     --font-ui: var(--font-sans, "Google Sans Flex", "Google Sans", "Plus Jakarta Sans", Inter, Roboto, system-ui, sans-serif);
     --font-code: "JetBrains Mono", "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
+
+  /* Press ripple of the tonal controls: its radius and strength, animated by the script */
+  @property --wave-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --wave-a { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
@@ -147,22 +154,32 @@
   .launch {
     --fill: transparent;
     --state: 0%;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: var(--row-small);
+    gap: 8px;
+    height: var(--row-default);
     margin: 0;
-    padding: 0 14px;
+    padding: 0 20px;
     border: 0;
     border-radius: 9999px;
     background-color: color-mix(in srgb, currentColor var(--state), var(--fill));
+    font-size: 14px;
     font-weight: 500;
     line-height: 1;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.007em;
     white-space: nowrap;
     cursor: pointer;
     transition: background-color var(--fast), color var(--fast), box-shadow var(--fast);
+  }
+
+  :is(.btn, .chip, .segment, .step-btn, .mode-tab, .card) {
+    background-image: radial-gradient(
+      circle at var(--wave-x, 50%) var(--wave-y, 50%),
+      color-mix(in srgb, currentColor var(--wave-a), transparent) var(--wave-r),
+      transparent calc(var(--wave-r) + 16px)
+    );
   }
 
   :is(.btn, .chip, .segment, .step-btn, .launch):hover { --state: 8%; }
@@ -192,8 +209,22 @@
   }
 
   .chip {
+    height: var(--row-compact);
+    padding: 0 12px;
     color: var(--on-surface-variant);
+    font-size: 12px;
+    letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
+  }
+
+  .chip .icon {
+    width: 16px;
+    height: 16px;
+    margin-inline: -4px -2px;
+  }
+
+  .chip[aria-pressed="false"] .icon {
+    display: none;
   }
 
   .chip[aria-pressed="true"] {
@@ -205,16 +236,18 @@
   .btn-group {
     display: inline-flex;
     gap: 2px;
-    padding: 3px;
+    padding: 4px;
     border-radius: 9999px;
     background: var(--surface-high);
   }
 
   .segment {
-    height: calc(var(--row-small) - 6px);
-    padding: 0 10px;
+    height: calc(var(--row-default) - 8px);
+    padding: 0 12px;
     border-radius: 8px;
     color: var(--on-surface-variant);
+    font-size: 12px;
+    letter-spacing: 0.02em;
     transition: background-color var(--fast), color var(--fast), border-radius 380ms var(--spatial);
   }
 
@@ -235,14 +268,20 @@
   }
 
   /* ── Glass ──
-     The script gives .glass a backdrop-filter that bends the live pixels behind it. Until that
-     filter is ready, and wherever it cannot run, the solid styles below apply. */
-  .glass {
+     The script gives .glass a backdrop-filter that bends the live pixels behind it, and sets
+     data-glass="live" once every lens is ready. Until then, and wherever glass cannot or should
+     not run (data-glass="off"), each material shows its solid form.
+     .light marks the element that moves and catches the light. */
+  .light {
     will-change: transform;
   }
 
-  .glass::before,
-  .glass::after {
+  [data-glass="off"] .glass {
+    backdrop-filter: none !important;
+  }
+
+  .light::before,
+  .light::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -253,29 +292,32 @@
   }
 
   /* Light wave from the point of contact */
-  .glass::before {
+  .light::before {
     background: radial-gradient(circle 56px at var(--light-x, 50%) var(--light-y, 0%), var(--press-wave), transparent);
   }
 
   /* Highlight on the part of the rim nearest the pointer */
-  .glass::after {
+  .light::after {
     padding: 1.5px;
     background: radial-gradient(circle 52px at var(--light-x, 50%) var(--light-y, 0%), var(--rim-glow), transparent);
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
 
-  [data-glass="live"] .glass.is-pressed::before,
-  [data-glass="live"] .glass.is-lit::after {
+  [data-glass="live"] .light.is-pressed::before,
+  [data-glass="live"] .light.is-lit::after {
     opacity: 1;
-    transition-duration: 300ms;
+    transition-duration: 290ms;
   }
 
   /* Tabs with a travelling lens. The lens can only bend edges, so the track carries artwork:
-     two ripple fields crossing, like ideas from separate models. */
+     two ripple fields crossing, like ideas from separate models. From back to front: the track,
+     the other tabs, the lens, then the selected tab. The lens bends the labels it passes over
+     while its own label stays crisp. */
   .mode-tabs {
-    --ripple: light-dark(rgb(11 87 208 / 0.42), rgb(168 199 250 / 0.36));
-    --ripple-alt: light-dark(rgb(255 255 255 / 0.85), rgb(127 207 255 / 0.24));
+    --ripple: light-dark(rgb(11 87 208 / 0.42), rgb(168 199 250 / 0.24));
+    --ripple-alt: light-dark(rgb(255 255 255 / 0.85), rgb(127 207 255 / 0.17));
     position: relative;
+    z-index: 0;
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
@@ -292,14 +334,18 @@
       );
   }
 
+  [data-glass="off"] .mode-tabs {
+    background: var(--surface-high);
+  }
+
   .mode-lens {
     position: absolute;
     top: 0;
     left: 0;
+    z-index: 1;
     border-radius: 9999px;
     pointer-events: none;
-    background: var(--surface-high);
-    box-shadow: inset 0 0 0 1px var(--outline-variant);
+    background: var(--secondary-container);
   }
 
   [data-glass="live"] .mode-lens {
@@ -309,7 +355,7 @@
       inset 0 -1px 0.5px var(--rim-bottom),
       inset 0 0 0 1px var(--rim-line),
       inset 0 0 8px var(--inner-glow),
-      var(--elevation-2);
+      var(--elevation-3);
   }
 
   .mode-tab {
@@ -317,12 +363,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: var(--row-small);
+    gap: 8px;
+    height: calc(var(--row-default) - 8px);
     padding: 0 16px;
     border: 0;
     border-radius: 9999px;
-    background: transparent;
+    background-color: transparent;
     color: var(--on-surface);
     font-size: 14px;
     font-weight: 500;
@@ -332,48 +378,116 @@
   }
 
   .mode-tab[aria-selected="true"] {
+    z-index: 2;
+    color: var(--on-secondary-container);
+  }
+
+  [data-glass="live"] .mode-tab[aria-selected="true"] {
     color: var(--glass-ink);
   }
 
   .mode-tab[aria-selected="false"]:hover {
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
   }
 
-  /* Launch: the primary call to action, in tinted glass */
+  /* Launch: the screen's one asynchronous commit, an action pill in tinted glass. While it works,
+     a droplet buds from its leading end. The button is the pill and carries the springs; the
+     glass is one surface behind it, wide enough for both, which the script clips to their outline. */
   .launch {
-    --fill: var(--primary);
-    position: relative;
-    gap: 8px;
-    height: var(--row-default);
-    padding: 0 20px;
+    --role: var(--primary);
+    --fill: var(--role);
+    --bud-room: 48px;
+    min-width: 112px;
+    height: 48px;
+    background: none;
+    box-shadow: var(--elevation-1);
     color: var(--on-primary);
-    font-size: 14px;
-    letter-spacing: 0.007em;
     font-variant-numeric: tabular-nums;
   }
 
-  .launch > * {
+  .launch > .icon,
+  #launch-label {
     position: relative;
   }
 
+  .launch[data-phase="succeeded"] {
+    --role: var(--tertiary);
+    color: var(--on-tertiary);
+  }
+
+  .launch[data-phase="failed"] {
+    --role: var(--error);
+    color: var(--on-error);
+  }
+
+  .launch-glass {
+    position: absolute;
+    inset: 0 0 0 calc(-1 * var(--bud-room));
+    z-index: -1;
+    clip-path: inset(0 0 0 var(--bud-room) round 9999px);
+    pointer-events: none;
+    background-color: color-mix(in srgb, currentColor var(--state), var(--fill));
+    transition: background-color var(--default);
+  }
+
+  .launch-rim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  .launch-rim .top { fill: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.6)); }
+  .launch-rim .bottom { fill: var(--rim-bottom); }
+
   /* White ink needs a slightly denser tint than dark ink to reach 4.5:1, and both need more
-     tint under a state layer. */
+     tint under a state layer. The press wave is ink rather than light, for the same reason. */
   [data-glass="live"] .launch:enabled {
-    --tint: light-dark(rgb(11 87 208 / 0.84), rgb(168 199 250 / 0.78));
-    --press-wave: transparent;
-    --fill: var(--tint);
-    box-shadow:
-      inset 0 1px 0.5px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.6)),
-      inset 0 -1px 0.5px var(--rim-bottom),
-      var(--elevation-1);
+    --fill: light-dark(
+      color-mix(in srgb, var(--role) 84%, transparent),
+      color-mix(in srgb, var(--role) 78%, transparent)
+    );
+    --press-wave: color-mix(in srgb, currentColor 4%, transparent);
   }
 
   [data-glass="live"] .launch:enabled:is(:hover, :focus-visible, :active) {
-    --tint: light-dark(rgb(11 87 208 / 0.96), rgb(168 199 250 / 0.96));
+    --fill: color-mix(in srgb, var(--role) 96%, transparent);
   }
 
-  .launch:disabled {
+  [data-glass="live"] .launch:enabled .launch-rim {
+    opacity: 1;
+  }
+
+  .launch:disabled .launch-glass {
     backdrop-filter: none !important;
+  }
+
+  /* Progress rides on the droplet */
+  .launch-progress {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 24px;
+    height: 24px;
+    opacity: 0;
+  }
+
+  .launch-progress svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 68 100;
+  }
+
+  .launch[data-phase="working"] .launch-progress svg {
+    animation: spin 1.1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(1turn); }
   }
 
   /* ── Header ── */
@@ -411,7 +525,7 @@
     align-items: center;
     gap: 6px;
     height: 28px;
-    padding: 0 11px;
+    padding: 0 12px;
     border-radius: 9999px;
     background: var(--surface-high);
     font-weight: 500;
@@ -456,7 +570,8 @@
     gap: 16px 24px;
     padding: 20px;
     border-radius: 20px;
-    background: var(--surface-container);
+    background: var(--surface-low);
+    box-shadow: var(--elevation-1);
   }
 
   .mode-control-col {
@@ -565,18 +680,19 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(248px, 100%), 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+    gap: 12px;
   }
 
   .card {
-    --card: var(--surface-container);
+    --card: var(--surface-low);
     --state: 0%;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-    border-radius: 12px;
+    gap: 12px;
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: var(--elevation-1);
     background-color: color-mix(in srgb, var(--on-surface) var(--state), var(--card));
     transition: background-color var(--fast);
     cursor: pointer;
@@ -592,9 +708,12 @@
     --card: light-dark(#d3e3fd, #12305f);
   }
 
-  .card.selected .btn-group,
-  .card.selected .stepper {
+  .card.selected .btn-group {
     background: var(--surface-lowest);
+  }
+
+  .card.selected .step-btn:enabled {
+    --fill: var(--surface-lowest);
   }
 
   .card-top {
@@ -611,7 +730,7 @@
     justify-content: center;
     width: 20px;
     height: 20px;
-    border-radius: 5px;
+    border-radius: 4px;
     box-shadow: inset 0 0 0 2px var(--on-surface-variant);
     color: var(--on-primary);
     flex: none;
@@ -668,40 +787,39 @@
     gap: 8px;
   }
 
-  .lvl-btn {
-    padding: 0 7px;
-    font-size: 11px;
-  }
-
+  /* Counter: the value beside a coupled pair of buttons. It repeats on every selected card, so
+     the pair is tonal rather than glass. */
   .stepper {
     display: inline-flex;
     align-items: center;
-    height: var(--row-small);
-    padding: 3px;
-    border-radius: 9999px;
-    background: var(--surface-high);
+    gap: 4px;
+    margin-inline-start: auto;
   }
 
   .step-btn {
-    width: calc(var(--row-small) - 6px);
-    height: calc(var(--row-small) - 6px);
+    --fill: var(--surface-high);
+    width: var(--row-default);
     padding: 0;
   }
 
-  .step-btn:disabled {
-    --fill: transparent;
-  }
-
   .step-btn .icon {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
   }
 
   .step-val {
-    min-width: 18px;
+    min-width: 28px;
+    margin-inline-end: 4px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 28px;
     text-align: center;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+  }
+
+  .step-val span {
+    display: inline-block;
   }
 
   /* ── Reviewer and taboo fields: tonal wells with floating labels ── */
@@ -760,12 +878,33 @@
     transition: transform 380ms var(--spatial);
   }
 
+  .field input {
+    padding-right: 56px;
+  }
+
+  /* A tonal droplet that buds when there is text to clear */
+  .field .field-clear {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    color: var(--on-surface-variant);
+    transition: background-color var(--fast), opacity var(--fast), visibility var(--fast), scale 380ms var(--spatial);
+  }
+
+  .field input:placeholder-shown ~ .field-clear {
+    visibility: hidden;
+    opacity: 0;
+    scale: 0.4;
+  }
+
   .field select ~ label,
   .field input:is(:focus, :not(:placeholder-shown)) ~ label {
     transform: translateY(-11px) scale(0.75);
   }
 
-  .field .icon {
+  .field > .icon {
     position: absolute;
     top: 18px;
     right: 14px;
@@ -787,8 +926,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
-    padding: 0 4px 0 11px;
+    height: 32px;
+    padding: 0 4px 0 12px;
     border-radius: 9999px;
     background: var(--surface-high);
     font-weight: 500;
@@ -803,15 +942,16 @@
   }
 
   .roster-pill .step-btn {
-    width: 20px;
-    height: 20px;
+    --fill: transparent;
+    width: 24px;
+    height: 24px;
     color: var(--on-surface-variant);
     flex: none;
   }
 
   .roster-pill .icon {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
 
   /* ── Messages ── */
@@ -888,10 +1028,11 @@
   .status-text.warn { color: var(--warning); }
   .status-text.err { color: var(--error); font-weight: 500; }
 
+  /* The leading padding is where the Launch droplet buds */
   .actions {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    justify-content: flex-end;
+    padding-inline-start: 48px;
   }
 
   .fallback-box {
@@ -925,16 +1066,26 @@
       display: grid;
     }
 
-    .actions,
-    .launch {
+    .actions {
       width: 100%;
     }
   }
 
+  /* Rows move up one step for touch; the smaller ones reach 44 with an unseen margin */
   @media (pointer: coarse) {
     :root {
-      --row-small: 44px;
+      --row-compact: 40px;
       --row-default: 48px;
+    }
+
+    :is(.chip, .segment, .mode-tab, .field-clear)::after {
+      content: "";
+      position: absolute;
+      inset: -2px 0;
+    }
+
+    .field .field-clear::after {
+      inset: -6px;
     }
 
     .roster-pill {
@@ -950,32 +1101,7 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       transition: none !important;
-    }
-  }
-
-  /* No transparency: solid tonal surfaces, same shape and behavior */
-  @media (prefers-reduced-transparency: reduce) {
-    .glass {
-      backdrop-filter: none !important;
-    }
-
-    .glass::before,
-    .glass::after {
-      display: none;
-    }
-
-    .mode-tabs {
-      background: var(--surface-highest);
-    }
-
-    [data-glass="live"] .mode-lens {
-      background: var(--surface-high);
-      box-shadow: inset 0 0 0 1px var(--outline-variant);
-    }
-
-    [data-glass="live"] .launch:enabled {
-      --tint: var(--primary) !important;
-      box-shadow: none;
+      animation: none !important;
     }
   }
 </style>
@@ -995,6 +1121,8 @@
   <symbol id="i-remove" viewBox="0 -960 960 960"><path d="M240-440q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h480q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H240Z"/></symbol>
   <symbol id="i-error" viewBox="0 -960 960 960"><path d="M508.5-291.5Q520-303 520-320t-11.5-28.5Q497-360 480-360t-28.5 11.5Q440-337 440-320t11.5 28.5Q463-280 480-280t28.5-11.5Zm0-160Q520-463 520-480v-160q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640v160q0 17 11.5 28.5T480-440q17 0 28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></symbol>
   <symbol id="i-expand_more" viewBox="0 -960 960 960"><path d="M465-364.5q-7-2.5-13-8.5L268-557q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-373q-6 6-13 8.5t-15 2.5q-8 0-15-2.5Z"/></symbol>
+  <symbol id="i-check" viewBox="0 -960 960 960"><path d="m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 -960 960 960"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-70q0-17 11.5-28.5T760-800q17 0 28.5 11.5T800-760v200q0 17-11.5 28.5T760-520H560q-17 0-28.5-11.5T520-560q0-17 11.5-28.5T560-600h128q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q68 0 124.5-34.5T692-367q8-14 22.5-19.5t29.5-.5q16 5 23 21t-1 30q-41 80-117 128t-169 48Z"/></symbol>
   <symbol id="i-rocket_launch" viewBox="0 -960 960 960"><path d="M284-506q14-28 29-54t33-52l-56-11-84 84 78 33Zm482-275q-70 2-149.5 41T472-636q-42 42-75 90t-49 90l114 113q42-16 90-49t90-75q65-65 104-144t41-149q0-4-1.5-8t-4.5-7q-3-3-7-4.5t-8-1.5ZM523-597.5q0-33.5 23-56.5t57-23q34 0 57 23t23 56.5q0 33.5-23 56.5t-57 23q-34 0-57-23t-23-56.5ZM512-279l33 79 84-84-11-56q-26 18-52 32.5T512-279Zm351-534q8 110-36 214.5T688-399l20 99q4 20-2 39t-20 33L560-102q-15 15-36 11.5T495-114l-61-143-171-171-143-61q-20-8-24-29t11-36l126-126q14-14 33.5-20t39.5-2l99 20q95-95 199.5-139T819-857q8 1 16 4.5t14 9.5q6 6 9.5 14t4.5 16ZM157-321q35-35 85.5-35.5T328-322q35 35 34.5 85.5T327-151q-48 48-113.5 57T82-76q9-66 18-131.5T157-321Zm57 56q-17 17-23.5 41T180-175q25-4 49-10t41-23q12-12 13-29t-11-29q-12-12-29-11.5T214-265Z"/></symbol>
 </svg>
 <div id="root" class="app">
@@ -1021,7 +1149,7 @@
       <div class="mode-control-col">
         <span id="mode-label" class="section-label">Brainstorm mode</span>
         <div id="mode-tabs" class="mode-tabs" role="tablist" aria-labelledby="mode-label">
-          <span id="mode-lens" class="mode-lens glass" aria-hidden="true"></span>
+          <span id="mode-lens" class="mode-lens glass light" aria-hidden="true"></span>
           <button class="mode-tab" type="button" role="tab" id="tab-quick" data-value="quick" aria-controls="strategy-panel" aria-selected="true">
             <svg class="icon" aria-hidden="true"><use href="#i-bolt"/><use class="filled" href="#i-bolt-filled"/></svg>
             <span>Quick</span>
@@ -1079,6 +1207,9 @@
       <div id="taboo-field" class="field" hidden>
         <input id="taboo-input" type="text" placeholder=" " autocomplete="off" hidden>
         <label for="taboo-input">Clichés to ban, comma-separated (optional)</label>
+        <button id="btn-clear-taboo" class="step-btn field-clear" type="button" aria-label="Clear banned clichés">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
       </div>
     </div>
 
@@ -1098,8 +1229,22 @@
     <footer class="footer">
       <span id="footer-status" class="status-text"></span>
       <div class="actions">
-        <button id="btn-launch" class="launch glass" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-rocket_launch"/></svg>
+        <button id="btn-launch" class="launch light" type="button" data-phase="idle">
+          <span id="launch-glass" class="launch-glass glass" aria-hidden="true">
+            <svg class="launch-rim">
+              <defs>
+                <path id="launch-outline"/>
+                <mask id="launch-rim-top"><use href="#launch-outline" fill="#fff"/><use href="#launch-outline" y="1" fill="#000"/></mask>
+                <mask id="launch-rim-bottom"><use href="#launch-outline" fill="#fff"/><use href="#launch-outline" y="-1" fill="#000"/></mask>
+              </defs>
+              <rect class="top" width="100%" height="100%" mask="url(#launch-rim-top)"/>
+              <rect class="bottom" width="100%" height="100%" mask="url(#launch-rim-bottom)"/>
+            </svg>
+          </span>
+          <span id="launch-progress" class="launch-progress" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" pathLength="100"/></svg>
+          </span>
+          <svg class="icon" aria-hidden="true"><use id="launch-icon" href="#i-rocket_launch"/></svg>
           <span id="launch-label">Launch swarm (0 + 1)</span>
         </button>
       </div>
@@ -1182,13 +1327,18 @@
   // there is no render loop here: the only animation frames are the springs', and they stop at rest.
   const SPATIAL_FAST = { stiffness: 520, damping: 36 };
   const SPATIAL = { stiffness: 380, damping: 30 };
+  const SHAKE = { stiffness: 900, damping: 14 };
   const FEEL = { swell: 1.012, wobble: 0.42, lean: 2, press: 0.975, stretch: 0.018, pressedCorner: 12 };
   const MATERIALS = {
     lens: { bend: 1.15, dispersion: 0.78, frost: 4.5 },
     tinted: { bend: 0.75, dispersion: 0.35, frost: 8 },
   };
+  // The Launch droplet: its radius, how far it travels to sit 4 px from the pill, the curve of the
+  // liquid neck, the room its glass needs beside the pill, and the travel covered by each lens map.
+  const DROP = { radius: 20, travel: 48, neck: 6, room: 48, stage: 8 };
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedTransparency = window.matchMedia("(prefers-reduced-transparency: reduce)");
   // Other engines accept this declaration but ignore url() filters on the backdrop.
   const canBendBackdrop =
     /Chrome\//.test(navigator.userAgent) && CSS.supports("backdrop-filter", "url(#lens)");
@@ -1199,30 +1349,92 @@
   const bevelOf = (w, h) => clamp(Math.min(w, h) / 4, 7, 24);
 
   /**
-   * Displacement map for a pill: red and green hold the x and y shift, pointing inward, strongest
-   * at the outer edge and zero in the flat center.
+   * The liquid neck between a pill's round end and a droplet whose center is `bud` px away: where
+   * the circle that curves into both is centered, measured from the pill end's center.
    */
-  function drawDisplacementMap(w, h) {
+  function neckOf(bud, h) {
+    const end = h / 2;
+    if (bud <= end - DROP.radius) return null;
+    const a = end + DROP.neck;
+    const b = DROP.radius + DROP.neck;
+    const x = (a * a - b * b + bud * bud) / (2 * bud);
+    const y = Math.sqrt(a * a - x * x);
+    return y > DROP.neck ? { x, y } : null;
+  }
+
+  /**
+   * For a point in the glass: its depth inside the outline, and the outline's outward normal there.
+   * The outline is a pill that starts at `room`, joined with its droplet once that has budded.
+   */
+  function edgeAt(px, py, w, h, room, bud) {
+    const end = h / 2;
+    const y = py - end;
+    const dx = px < room + end ? px - room - end : Math.max(px - (w - end), 0);
+    const reach = Math.hypot(dx, y) || 1;
+    const pill = [end - reach, dx / reach, y / reach];
+    if (bud === 0) return pill;
+
+    const u = room + end - px;
+    const v = Math.abs(y);
+    const neck = neckOf(bud, h);
+    if (neck && neck.x * v <= neck.y * u && (bud - neck.x) * (v - neck.y) + neck.y * (u - neck.x) <= 0) {
+      const gap = Math.hypot(u - neck.x, v - neck.y) || 1;
+      return [gap - DROP.neck, (u - neck.x) / gap, (Math.sign(y) * (neck.y - v)) / gap];
+    }
+    const far = Math.hypot(u - bud, y) || 1;
+    const drop = [DROP.radius - far, (bud - u) / far, y / far];
+    return drop[0] > pill[0] ? drop : pill;
+  }
+
+  /** The same outline as a path. */
+  function outlinePath(w, h, corner, room, bud) {
+    const c = clamp(corner, 0, h / 2);
+    let d =
+      `M${room + c} 0H${w - c}A${c} ${c} 0 0 1 ${w} ${c}V${h - c}A${c} ${c} 0 0 1 ${w - c} ${h}` +
+      `H${room + c}A${c} ${c} 0 0 1 ${room} ${h - c}V${c}A${c} ${c} 0 0 1 ${room + c} 0Z`;
+    const end = h / 2;
+    if (bud <= end - DROP.radius) return d;
+    const x = room + end;
+    const r = DROP.radius;
+    d += `M${x - bud - r} ${end}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+    const neck = neckOf(bud, h);
+    if (neck) {
+      const f = DROP.neck;
+      const onPill = end / (end + f);
+      const onDrop = r / (r + f);
+      const x1 = x - neck.x * onPill;
+      const y1 = neck.y * onPill;
+      const x2 = x - bud - (neck.x - bud) * onDrop;
+      const y2 = neck.y * onDrop;
+      d +=
+        `M${x2} ${end - y2}A${f} ${f} 0 0 0 ${x1} ${end - y1}L${x} ${end}` +
+        `L${x1} ${end + y1}A${f} ${f} 0 0 0 ${x2} ${end + y2}L${x - bud} ${end}Z`;
+    }
+    return d;
+  }
+
+  /**
+   * Lens map: red and green hold the x and y shift, pointing inward, strongest at the outer edge
+   * and zero in the flat center. Blue is zero outside the outline, a third inside it, and more on
+   * the lower rim, which picks up nearby color.
+   */
+  function drawLensMap(w, h, room, bud) {
     const density = 2;
     const canvas = document.createElement("canvas");
     canvas.width = w * density;
     canvas.height = h * density;
     const ctx = canvas.getContext("2d");
     const image = ctx.createImageData(canvas.width, canvas.height);
-    const radius = Math.min(w, h) / 2;
-    const bevel = bevelOf(w, h);
+    const bevel = bevelOf(w - room, h);
     for (let row = 0, i = 0; row < canvas.height; row++) {
       for (let col = 0; col < canvas.width; col++, i += 4) {
-        const x = (col + 0.5) / density - w / 2;
-        const y = (row + 0.5) / density - h / 2;
-        const dx = Math.sign(x) * Math.max(Math.abs(x) - (w / 2 - radius), 0);
-        const dy = Math.sign(y) * Math.max(Math.abs(y) - (h / 2 - radius), 0);
-        const reach = Math.hypot(dx, dy) || 1;
-        const t = clamp(1 - (radius - reach) / bevel, 0, 1);
+        const [depth, nx, ny] = edgeAt((col + 0.5) / density, (row + 0.5) / density, w, h, room, bud);
+        const t = clamp(1 - depth / bevel, 0, 1);
         const bend = t * t * (3 - 2 * t);
-        image.data[i] = Math.round(127.5 - 127.5 * (dx / reach) * bend);
-        image.data[i + 1] = Math.round(127.5 - 127.5 * (dy / reach) * bend);
-        image.data[i + 2] = 128;
+        image.data[i] = Math.round(127.5 - 127.5 * nx * bend);
+        image.data[i + 1] = Math.round(127.5 - 127.5 * ny * bend);
+        const rim = Math.max(0, ny) * clamp(1 - depth / 3, 0, 1);
+        image.data[i + 2] = Math.round(clamp(depth + 0.5, 0, 1) * (85 + 170 * rim));
         image.data[i + 3] = 255;
       }
     }
@@ -1230,30 +1442,28 @@
     return canvas.toDataURL();
   }
 
-  const lensFilters = new Map();
+  let nextLensId = 1;
 
-  /** Resolves to the id of an SVG filter for this size and material, ready to use without a flash. */
-  function lensFilter(w, h, material) {
-    const id = `lens-${material}-${w}x${h}`;
-    if (!lensFilters.has(id)) lensFilters.set(id, buildLensFilter(id, w, h, MATERIALS[material]));
-    return lensFilters.get(id);
-  }
-
-  async function buildLensFilter(id, w, h, { bend, dispersion, frost }) {
-    const map = drawDisplacementMap(w, h);
+  /**
+   * Resolves to an SVG filter for this outline and material, ready to use without a flash. The
+   * filter cuts its own outline, because Chrome clips backdrop filters only to a clip-path's bounds.
+   */
+  async function buildLensFilter(w, h, { bend, dispersion, frost }, room, bud) {
+    const map = drawLensMap(w, h, room, bud);
     const probe = new Image();
     probe.src = map;
     await probe.decode();
 
-    // The clear material (0.95) shifts the outer edge by 40% of the bevel; the others scale from it.
-    const shift = 0.4 * bevelOf(w, h) * (bend / 0.95);
+    // The reference shift at the outer edge is 40% of the bevel; each material multiplies it.
+    const shift = 0.4 * bevelOf(w - room, h) * bend;
     // Red bends slightly less and blue slightly more than green, which fringes edges in the rim only.
     const channel = (name, amount, matrix) => `
       <feDisplacementMap in="frost" in2="map" scale="${2 * shift * amount}" xChannelSelector="R" yChannelSelector="G"/>
       <feColorMatrix values="${matrix}" result="${name}"/>`;
     const spread = dispersion / 4;
-    document.getElementById("lens-filters").insertAdjacentHTML("beforeend", `
-      <filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+    const filters = document.getElementById("lens-filters");
+    filters.insertAdjacentHTML("beforeend", `
+      <filter id="lens-${nextLensId++}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
         x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
         <feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
         <feGaussianBlur in="SourceGraphic" stdDeviation="${frost / 4}" result="frost"/>
@@ -1261,10 +1471,32 @@
         ${channel("green", 1, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0")}
         ${channel("blue", 1 + spread, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0")}
         <feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="redgreen"/>
-        <feComposite in="redgreen" in2="blue" operator="arithmetic" k2="1" k3="1"/>
+        <feComposite in="redgreen" in2="blue" operator="arithmetic" k2="1" k3="1" result="bent"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="8"/>
+        <feColorMatrix values="1.787 -0.715 -0.072 0 0  -0.213 1.285 -0.072 0 0  -0.213 -0.715 1.928 0 0  0 0 0 2 0" result="nearby"/>
+        <feColorMatrix in="map" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1.125 0 -0.375" result="rim"/>
+        <feComposite in="nearby" in2="rim" operator="in" result="glow"/>
+        <feMerge result="lit"><feMergeNode in="bent"/><feMergeNode in="glow"/></feMerge>
+        <feColorMatrix in="map" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 3 0 0" result="inside"/>
+        <feComposite in="lit" in2="inside" operator="in"/>
       </filter>`);
-    return id;
+    return filters.lastElementChild;
   }
+
+  const glassBodies = [];
+  let lensBlocked = false;
+
+  /** Glass shows once every lens is ready. Where it cannot or should not run, solid forms stay. */
+  function showGlassState() {
+    const root = document.documentElement;
+    if (!canBendBackdrop || lensBlocked || reducedTransparency.matches) root.dataset.glass = "off";
+    else if (glassBodies.every((body) => body.lenses.length > 0)) {
+      root.dataset.glass = "live";
+      performance.mark("glass-ready");
+    } else delete root.dataset.glass;
+  }
+
+  reducedTransparency.addEventListener("change", showGlassState);
 
   // One animation loop for all springs; it runs only while something moves.
   const movingBodies = new Set();
@@ -1272,7 +1504,8 @@
   let motionTime = 0;
 
   function stepMotion(now) {
-    const elapsed = clamp((now - motionTime) / 1000, 0.001, 0.032);
+    // Springs advance by the time that really passed, so a late frame does not slow the motion.
+    const elapsed = clamp((now - motionTime) / 1000, 0.001, 0.5);
     motionTime = now;
     for (const body of movingBodies) {
       if (!body.step(elapsed)) movingBodies.delete(body);
@@ -1280,38 +1513,75 @@
     motionRaf = movingBodies.size > 0 ? requestAnimationFrame(stepMotion) : 0;
   }
 
-  /** A piece of glass: its lens filter, its springs, and its light. */
+  /**
+   * A piece of glass: its lenses, its springs, and its light. `el` moves; `glass` is the surface
+   * that bends the backdrop, which reaches `room` px further to the left when a droplet can bud.
+   */
   class GlassBody {
-    constructor(el, material) {
+    constructor(el, material, { glass = el, room = 0 } = {}) {
       this.el = el;
-      this.material = material;
+      this.glass = glass;
+      this.material = MATERIALS[material];
+      this.room = room;
       this.width = 0;
       this.height = 0;
+      this.lenses = [];
+      this.build = 0;
       this.springs = {
         x: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
         y: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
         swell: { ...SPATIAL_FAST, value: 1, target: 1, velocity: 0, rest: 0.0005 },
         corner: { ...SPATIAL_FAST, value: 0, target: 0, velocity: 0, rest: 0.05 },
+        bud: { ...SPATIAL, value: 0, target: 0, velocity: 0, rest: 0.05 },
+        shake: { ...SHAKE, value: 0, target: 0, velocity: 0, rest: 0.05 },
       };
+      glassBodies.push(this);
     }
 
-    /** Match the lens to the element's current size. */
-    fit() {
-      const w = Math.round(this.el.offsetWidth);
-      const h = Math.round(this.el.offsetHeight);
+    /** Match the lenses to the element's size. */
+    fit(w, h) {
       if (w === this.width && h === this.height) return;
       this.width = w;
       this.height = h;
       if (w === 0 || h === 0) return;
       this.set({ corner: h / 2 }, true);
-      if (!canBendBackdrop) return;
-      lensFilter(w, h, this.material).then((id) => {
-        if (w !== this.width || h !== this.height) return;
-        this.el.style.backdropFilter = `url(#${id})`;
-        document.documentElement.dataset.glass = "live";
-      }, () => {
-        // The host blocked the map image: the solid tonal styles stay in place.
-      });
+      if (canBendBackdrop && !lensBlocked) this.buildLenses(w, h);
+    }
+
+    /** One lens, or one for each stage of a budding droplet. The later stages wait for idle time. */
+    async buildLenses(w, h) {
+      const build = ++this.build;
+      const lenses = [];
+      const last = this.room ? DROP.travel : 0;
+      try {
+        for (let bud = 0; bud <= last; bud += DROP.stage) {
+          if (bud > 0) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 500 }));
+          const lens = await buildLensFilter(Math.round(w + this.room), Math.round(h), this.material, this.room, bud);
+          if (build !== this.build) { // A newer size has replaced this one
+            lens.remove();
+            return;
+          }
+          lenses.push(lens);
+          if (bud === 0) {
+            const old = this.lenses;
+            this.lenses = lenses;
+            this.bend();
+            for (const unused of old) unused.remove();
+            showGlassState();
+          }
+        }
+      } catch (_) {
+        lensBlocked = true; // The host blocked the map image
+        showGlassState();
+      }
+    }
+
+    /** Use the lens that matches how far the droplet has budded. */
+    bend() {
+      if (this.lenses.length === 0) return;
+      const stage = clamp(Math.round(this.springs.bud.value / DROP.stage), 0, this.lenses.length - 1);
+      const filter = `url("#${this.lenses[stage].id}")`;
+      if (this.glass.style.backdropFilter !== filter) this.glass.style.backdropFilter = filter;
     }
 
     set(targets, immediate = false) {
@@ -1323,6 +1593,12 @@
           spring.velocity = 0;
         }
       }
+      this.wake();
+    }
+
+    shake() {
+      if (reducedMotion.matches) return;
+      this.springs.shake.velocity = 240;
       this.wake();
     }
 
@@ -1355,15 +1631,27 @@
           moving = true;
         }
       }
-      const { x, y, swell, corner } = this.springs;
+      const { x, y, swell, corner, shake } = this.springs;
       const stretch = Math.min(0.12, FEEL.stretch * Math.abs(x.velocity) / (10 * (this.height || 1)));
       // A press squashes slightly more vertically than horizontally
       const squash = Math.min(0, swell.value - 1) * 0.4;
       this.el.style.transform =
-        `translate(${x.value.toFixed(2)}px, ${y.value.toFixed(2)}px) ` +
+        `translate(${(x.value + shake.value).toFixed(2)}px, ${y.value.toFixed(2)}px) ` +
         `scale(${(swell.value * (1 + stretch)).toFixed(4)}, ${(swell.value * (1 - stretch / 2) + squash).toFixed(4)})`;
       this.el.style.borderRadius = `${Math.max(0, corner.value).toFixed(2)}px`;
+      if (this.room) this.drawDroplet();
       return moving;
+    }
+
+    /** Clip the glass to the joined outline, and carry the progress ring along. */
+    drawDroplet() {
+      const bud = Math.max(0, this.springs.bud.value);
+      const outline = outlinePath(this.width + this.room, this.height, this.springs.corner.value, this.room, bud);
+      this.glass.style.clipPath = `path("${outline}")`;
+      launchOutline.setAttribute("d", outline);
+      launchProgress.style.transform = `translateX(${(-bud).toFixed(2)}px)`;
+      launchProgress.style.opacity = clamp(bud / DROP.travel, 0, 1).toFixed(2);
+      this.bend();
     }
 
     /** Respond to a pointer on `zone`: light and swell on hover, compress on press, spring back. */
@@ -1413,24 +1701,56 @@
     }
   }
 
+  const launchOutline = document.getElementById("launch-outline");
+  const launchProgress = document.getElementById("launch-progress");
+  const launchBtn = document.getElementById("btn-launch");
   const modeTabsEl = document.getElementById("mode-tabs");
   const modeLens = new GlassBody(document.getElementById("mode-lens"), "lens");
-  const launchGlass = new GlassBody(document.getElementById("btn-launch"), "tinted");
+  const launchGlass = new GlassBody(launchBtn, "tinted", {
+    glass: document.getElementById("launch-glass"),
+    room: DROP.room,
+  });
+  showGlassState();
   modeLens.respondTo(modeTabsEl);
-  launchGlass.respondTo(launchGlass.el, { leans: true });
+  launchGlass.respondTo(launchBtn, { leans: true });
 
   /** Rest the lens on the selected tab; it glides there unless `immediate`. */
   function placeModeLens(immediate) {
     const tab = modeTabsEl.querySelector('[aria-selected="true"]');
     if (!tab || tab.offsetWidth === 0) return;
-    modeLens.el.style.width = `${tab.offsetWidth}px`;
-    modeLens.el.style.height = `${tab.offsetHeight}px`;
-    modeLens.fit();
-    modeLens.set({ x: tab.offsetLeft, y: tab.offsetTop }, immediate);
+    const { offsetWidth: w, offsetHeight: h, offsetLeft: x, offsetTop: y } = tab;
+    modeLens.el.style.width = `${w}px`;
+    modeLens.el.style.height = `${h}px`;
+    modeLens.fit(w, h);
+    modeLens.set({ x, y }, immediate);
   }
 
   new ResizeObserver(() => placeModeLens(true)).observe(modeTabsEl);
-  new ResizeObserver(() => launchGlass.fit()).observe(launchGlass.el);
+  new ResizeObserver(([entry]) => {
+    const [{ inlineSize, blockSize }] = entry.borderBoxSize;
+    launchGlass.fit(inlineSize, blockSize);
+  }).observe(launchBtn, { box: "border-box" });
+
+  /** Press ripple for the tonal controls, from the point of contact. */
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest(".btn, .chip, .segment, .step-btn, .mode-tab, .card");
+    if (!el || el.disabled || reducedMotion.matches) return;
+    if (el.classList.contains("card") && e.target.closest(".btn-group, .stepper")) return;
+    const box = el.getBoundingClientRect();
+    el.style.setProperty("--wave-x", `${(e.clientX - box.left).toFixed(1)}px`);
+    el.style.setProperty("--wave-y", `${(e.clientY - box.top).toFixed(1)}px`);
+    el.animate(
+      [{ "--wave-r": "0px", "--wave-a": "16%" }, { "--wave-r": `${Math.ceil(box.width)}px`, "--wave-a": "0%" }],
+      { duration: 460, easing: "ease-out" }
+    );
+  });
+
+  const SPATIAL_CURVE = getComputedStyle(document.documentElement).getPropertyValue("--spatial").trim();
+
+  /** Spring an element in from `from`, unless reduced motion is requested. */
+  function springFrom(el, from) {
+    if (!reducedMotion.matches) el.animate([from, {}], { duration: 380, easing: SPATIAL_CURVE });
+  }
 
   // ── MCP Apps JSON-RPC 2.0 bridge (SEP-1865 / 2026-01-26) ──
   let nextRpcId = 1;
@@ -1510,6 +1830,8 @@
     familyFilter: "All",
     tabooText: "",
     sending: false,
+    confirming: false,
+    sendFailed: false,
     launched: false,
     launchedCommand: "",
     fallbackCommand: "",
@@ -1524,6 +1846,7 @@
   let lastPillsKey = null;
   let lastResetLabel = "";
   let lastResetDisabled = null;
+  let lastLaunchPhase = "idle";
   let lastLaunchLabel = "";
   let lastLaunchDisabled = null;
   let lastAnnouncedMessage = "";
@@ -1844,7 +2167,7 @@
 
   function canLaunch() {
     if (!state.data || !state.data.catalog || state.data.catalog.length === 0) return false;
-    if (state.sending) return false;
+    if (state.sending || state.confirming) return false;
     const cfg = MODE_META[state.entropyLevel] || MODE_META.quick;
     return state.ideators.length >= cfg.minSeats;
   }
@@ -1866,9 +2189,17 @@
     return lines.join("\n");
   }
 
+  /** Phase of the Launch pill. A failure stays until the person retries or edits the roster. */
+  function launchPhase() {
+    if (state.sending) return "working";
+    if (state.confirming) return "succeeded";
+    return state.sendFailed && state.fallbackCommand ? "failed" : "idle";
+  }
+
   async function handleLaunch() {
     if (!canLaunch()) return;
     state.sending = true;
+    state.sendFailed = false;
     state.errorText = "";
     state.fallbackCommand = "";
     updateUI(false);
@@ -1899,20 +2230,32 @@
         });
         if (!res || !res.isError) {
           state.sending = false;
-          state.launched = true;
+          state.confirming = true;
           state.launchedCommand = msgText;
           updateUI(false);
+          announcePolite("Swarm launched.");
+          // Let the droplet merge and the pill confirm before the summary replaces it
+          setTimeout(() => {
+            if (!state.confirming) return;
+            state.confirming = false;
+            state.launched = true;
+            updateUI(false);
+          }, 700);
           return;
         }
       } catch (_) {
         // Fall through to copyable command box.
       }
+      state.sendFailed = true;
     }
 
     state.sending = false;
     state.fallbackCommand = msgText;
-    state.errorText = "Direct chat send isn't available in this view — copy and paste the message below.";
+    state.errorText = state.sendFailed
+      ? "The message didn't reach the chat. Retry, or copy and paste it below."
+      : "Direct chat send isn't available in this view — copy and paste the message below.";
     updateUI(false);
+    announcePolite(state.errorText);
   }
 
   // ── DOM construction & in-place updates ──
@@ -2137,11 +2480,29 @@
         minusBtn.appendChild(makeIcon("remove"));
         minusBtn.setAttribute("aria-label", `Remove one ${model.label} seat`);
         minusBtn.title = "Remove seat";
+        minusBtn.tabIndex = -1; // The spin button beside it takes the arrow keys
         minusBtn.addEventListener("click", () => adjustCount(model.baseId, -1));
 
         const valSpan = document.createElement("span");
         valSpan.className = "step-val";
-        valSpan.textContent = "0";
+        valSpan.tabIndex = 0;
+        valSpan.setAttribute("role", "spinbutton");
+        valSpan.setAttribute("aria-label", `${model.label} seats`);
+        valSpan.setAttribute("aria-valuemin", "0");
+        const digits = document.createElement("span");
+        digits.textContent = "0";
+        valSpan.appendChild(digits);
+        valSpan.addEventListener("keydown", (e) => {
+          const delta = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+          if (!delta) return;
+          e.preventDefault();
+          if (delta > 0 && state.ideators.length >= 12) {
+            springFrom(digits, { transform: "translateY(-6px)" });
+            return;
+          }
+          adjustCount(model.baseId, delta);
+          if (stepper.hidden) cardTop.focus();
+        });
 
         const plusBtn = document.createElement("button");
         plusBtn.type = "button";
@@ -2149,11 +2510,10 @@
         plusBtn.appendChild(makeIcon("add"));
         plusBtn.setAttribute("aria-label", `Add another ${model.label} seat`);
         plusBtn.title = "Add duplicate seat";
+        plusBtn.tabIndex = -1;
         plusBtn.addEventListener("click", () => adjustCount(model.baseId, 1));
 
-        stepper.appendChild(minusBtn);
-        stepper.appendChild(valSpan);
-        stepper.appendChild(plusBtn);
+        stepper.append(valSpan, minusBtn, plusBtn);
 
         cardBottom.appendChild(levelsWrap);
         cardBottom.appendChild(stepper);
@@ -2173,6 +2533,7 @@
           levelBtnMap,
           stepper,
           valSpan,
+          digits,
           plusBtn,
         });
       }
@@ -2185,7 +2546,7 @@
   function updateCardsInPlace() {
     const atMaxSeats = state.ideators.length >= 12;
     for (const ref of cardRefs.values()) {
-      const { model, card, cardTop, nameEl, quotaEl, qDot, qLabel, levelBtnMap, stepper, valSpan, plusBtn } = ref;
+      const { model, card, cardTop, nameEl, quotaEl, qDot, qLabel, levelBtnMap, stepper, valSpan, digits, plusBtn } = ref;
       const count = countForBase(model.baseId);
       const selected = count > 0;
       const activeVar = getActiveVariant(model);
@@ -2215,8 +2576,15 @@
         btn.tabIndex = isActive ? 0 : -1;
       }
 
+      const before = Number(digits.textContent);
+      digits.textContent = String(count);
+      valSpan.setAttribute("aria-valuenow", String(count));
+      valSpan.setAttribute("aria-valuemax", String(count + 12 - state.ideators.length));
+      // Digits roll in the direction of change
+      if (count !== before && selected && !stepper.hidden) {
+        springFrom(digits, { transform: `translateY(${count > before ? 10 : -10}px)`, opacity: 0 });
+      }
       stepper.hidden = !selected;
-      valSpan.textContent = String(count);
       plusBtn.disabled = atMaxSeats;
     }
   }
@@ -2249,6 +2617,7 @@
         btn.type = "button";
         btn.className = "chip";
         btn.dataset.family = fam;
+        btn.append(makeIcon("check"), document.createElement("span"));
         btn.addEventListener("click", () => {
           state.familyFilter = fam;
           updateUI(false);
@@ -2260,7 +2629,7 @@
     row.querySelectorAll("button.chip").forEach((btn) => {
       const fam = btn.dataset.family;
       const c = fam === "All" ? state.ideators.length : (famCounts.get(fam) || 0);
-      btn.textContent = c > 0 ? `${fam} (${c})` : fam;
+      btn.lastElementChild.textContent = c > 0 ? `${fam} (${c})` : fam;
       btn.setAttribute("aria-pressed", state.familyFilter === fam ? "true" : "false");
     });
   }
@@ -2361,6 +2730,34 @@
 
     // Plain-language explanation
     document.getElementById("strategy-desc").textContent = cfg.description;
+  }
+
+  const LAUNCH_PHASES = {
+    idle: { icon: "rocket_launch" },
+    working: { icon: "rocket_launch", label: "Launching…" },
+    succeeded: { icon: "check", label: "Launched" },
+    failed: { icon: "refresh", label: "Retry launch" },
+  };
+
+  function updateLaunchPill() {
+    const phase = launchPhase();
+    const { icon, label = `Launch swarm (${state.ideators.length} + 1)` } = LAUNCH_PHASES[phase];
+    const disabled = (phase === "idle" || phase === "failed") && !canLaunch();
+    if (phase === lastLaunchPhase && label === lastLaunchLabel && disabled === lastLaunchDisabled) return;
+    const changed = phase !== lastLaunchPhase;
+    lastLaunchPhase = phase;
+    lastLaunchLabel = label;
+    lastLaunchDisabled = disabled;
+
+    // Hold the width through a launch, so the droplet buds from a pill that keeps its size
+    launchBtn.style.minWidth = phase === "idle" ? "" : `${launchGlass.width}px`;
+    launchBtn.dataset.phase = phase;
+    launchBtn.disabled = disabled;
+    launchBtn.setAttribute("aria-busy", String(phase === "working"));
+    document.getElementById("launch-icon").setAttribute("href", `#i-${icon}`);
+    document.getElementById("launch-label").textContent = label;
+    if (changed) launchGlass.set({ bud: phase === "working" ? DROP.travel : 0 });
+    if (changed && phase === "failed") launchGlass.shake();
   }
 
   function updateUI(justHydrated) {
@@ -2521,19 +2918,7 @@
     if (footerStatus.className !== statusClass) footerStatus.className = statusClass;
     if (footerStatus.textContent !== statusMsg) footerStatus.textContent = statusMsg;
 
-    // Launch CTA
-    const launchLabel = state.sending
-      ? "Launching…"
-      : `Launch swarm (${state.ideators.length} + 1)`;
-    const launchDisabled = !state.sending && !canLaunch();
-    if (launchLabel !== lastLaunchLabel || launchDisabled !== lastLaunchDisabled) {
-      lastLaunchLabel = launchLabel;
-      lastLaunchDisabled = launchDisabled;
-      const launchBtn = document.getElementById("btn-launch");
-      document.getElementById("launch-label").textContent = launchLabel;
-      launchBtn.disabled = launchDisabled;
-      launchBtn.setAttribute("aria-busy", String(state.sending));
-    }
+    updateLaunchPill();
 
     // Fallback command box
     const fallbackBox = document.getElementById("fallback-box");
@@ -2563,6 +2948,8 @@
     state.familyFilter = "All";
     state.launched = false;
     state.sending = false;
+    state.confirming = false;
+    state.sendFailed = false;
     state.fallbackCommand = "";
     state.errorText = "";
     state.copied = false;
@@ -2611,8 +2998,14 @@
     document.getElementById("taboo-input").addEventListener("input", (e) => {
       state.tabooText = e.target.value;
     });
+    document.getElementById("btn-clear-taboo").addEventListener("click", () => {
+      const input = document.getElementById("taboo-input");
+      input.value = "";
+      state.tabooText = "";
+      input.focus();
+    });
 
-    document.getElementById("btn-launch").addEventListener("click", handleLaunch);
+    launchBtn.addEventListener("click", handleLaunch);
 
     document.getElementById("btn-val-reset-mode").addEventListener("click", resetToModeDefault);
     document.getElementById("btn-val-switch-high").addEventListener("click", () => {

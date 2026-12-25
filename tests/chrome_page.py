@@ -75,7 +75,7 @@ class Pixels:
 class ChromePage:
     """One headless Chrome tab. JavaScript runs with `win` and `doc` bound to the app's iframe."""
 
-    def __init__(self, url: str, *, width: int = 920, height: int = 1100, scale: int = 2) -> None:
+    def __init__(self, url: str, *, width: int = 920, height: int = 1100, scale: int = 2, touch: bool = False) -> None:
         self._profile = tempfile.TemporaryDirectory(prefix="chrome-pipe-", ignore_cleanup_errors=True)
         to_chrome_r, self._out = os.pipe()
         self._in, from_chrome_w = os.pipe()
@@ -115,8 +115,10 @@ class ChromePage:
             )["sessionId"]
             self.send(
                 "Emulation.setDeviceMetricsOverride",
-                width=width, height=height, deviceScaleFactor=scale, mobile=False,
+                width=width, height=height, deviceScaleFactor=scale, mobile=touch,
             )
+            if touch:
+                self.send("Emulation.setTouchEmulationEnabled", enabled=True)
             self.send("Page.navigate", url=url)
             self.wait_until("doc && !doc.getElementById('view-selector').hidden")
         except BaseException:
@@ -193,7 +195,7 @@ class ChromePage:
             let last = "", still = 0;
             for (let i = 0; i < 100 && still < 4; i++) {
               await sleep(40);
-              const now = [...doc.querySelectorAll(".glass")].map((g) => g.style.cssText).join() + frame.style.height;
+              const now = [...doc.querySelectorAll(".glass, .light")].map((g) => g.style.cssText).join() + frame.style.height;
               still = now === last && doc.getAnimations().length === 0 ? still + 1 : 0;
               last = now;
             }

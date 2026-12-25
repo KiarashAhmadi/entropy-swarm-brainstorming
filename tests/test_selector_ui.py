@@ -1238,7 +1238,7 @@ class TestSelectorUI(unittest.TestCase):
 
                 // Launch in Quick with 3 seats succeeds
                 ctx.doc.getElementById("btn-launch").click();
-                await ctx.sleep(60);
+                await ctx.sleep(900);  // The pill confirms before the summary replaces it
                 const quickSent = ctx.sentMessages.length;
                 ctx.doc.getElementById("btn-edit-roster").click();
                 await ctx.waitFrames(2);
@@ -1435,7 +1435,7 @@ class TestSelectorUI(unittest.TestCase):
                 const quickTabooHidden = ctx.doc.getElementById("taboo-input").hidden;
                 // Launch in Quick even when save_selection RPC fails (omits Taboo & Seed)
                 ctx.doc.getElementById("btn-launch").click();
-                await ctx.sleep(80);
+                await ctx.sleep(900);  // The pill confirms before the summary replaces it
                 const launchedHiddenAfter = ctx.doc.getElementById("view-launched").hidden;
                 const launchedTitle = ctx.doc.getElementById("launched-title").textContent;
                 const launchedSub = ctx.doc.getElementById("launched-sub").textContent;
