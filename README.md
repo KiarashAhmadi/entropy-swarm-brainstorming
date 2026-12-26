@@ -103,3 +103,9 @@ Start a new Antigravity session in this repository. The workspace copy takes pri
 From the repository root, run `make test` for the test suite (browser tests use Google Chrome), `make lenses` to list the available perspectives, or `make demo` to sample the creative prompts without launching a swarm.
 
 </details>
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+Icons in the model selector are from Google’s [Material Symbols Rounded](https://github.com/google/material-design-icons), licensed under the Apache License 2.0.
