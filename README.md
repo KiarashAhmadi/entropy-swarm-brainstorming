@@ -106,6 +106,6 @@ From the repository root, run `make test` for the test suite (browser tests use 
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 Kiarash Ahmadi. Licensed under the [Apache License 2.0](LICENSE).
 
 Icons in the model selector are from Google’s [Material Symbols Rounded](https://github.com/google/material-design-icons), licensed under the Apache License 2.0.
