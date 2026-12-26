@@ -354,13 +354,20 @@ def load_last_selection(data_dir: Path | None, valid_ids: set[str]) -> dict[str,
     if not isinstance(saved, dict):
         return None
     raw_ideators = saved.get("ideators")
-    ideators = [x for x in raw_ideators if isinstance(x, str) and x in valid_ids] if isinstance(raw_ideators, list) else []
-    escalator = saved.get("escalator") if isinstance(saved.get("escalator"), str) and saved.get("escalator") in valid_ids else ""
+    ideators = (
+        [x for x in raw_ideators if isinstance(x, str) and x in valid_ids][:12]
+        if isinstance(raw_ideators, list)
+        else []
+    )
+    raw_escalator = saved.get("escalator")
+    escalator = raw_escalator if isinstance(raw_escalator, str) and raw_escalator in valid_ids else ""
+    escalator_dropped = isinstance(raw_escalator, str) and bool(raw_escalator.strip()) and not escalator
     if not ideators:
         return None
     return {
         "ideators": ideators,
         "escalator": escalator,
+        "escalatorDropped": escalator_dropped,
         "level": normalize_mode_level(saved.get("level"), default=None),
         "droppedCount": (len(raw_ideators) - len(ideators)) if isinstance(raw_ideators, list) else 0,
     }
@@ -369,7 +376,9 @@ def load_last_selection(data_dir: Path | None, valid_ids: set[str]) -> dict[str,
 def save_last_selection(data_dir: Path | None, args: dict[str, Any]) -> dict[str, Any]:
     if data_dir is None:
         return {"saved": False, "reason": "no data directory configured"}
-    ideators = [str(x).strip() for x in (args.get("ideators") or []) if str(x).strip()]
+    ideators = [str(x).strip() for x in (args.get("ideators") or []) if str(x).strip()][:12]
+    if not ideators:
+        return {"saved": False, "reason": "ideators must be non-empty"}
     escalator = str(args.get("escalator") or "").strip()
     level = normalize_mode_level(args.get("level"), default=DEFAULT_MODE) or DEFAULT_MODE
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -409,18 +418,30 @@ def build_tools_list() -> list[dict[str, Any]]:
                     "level": {
                         "type": "string",
                         "enum": ["quick", "high", "max"],
-                        "description": "Initial brainstorm mode (default 'quick').",
+                        "description": (
+                            "Optional brainstorm mode override. Pass only when the user explicitly requests "
+                            "a mode; omit otherwise so the selector restores the user's last launched mode "
+                            "(or 'quick' on first run)."
+                        ),
                     },
                     "workers": {
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 12,
-                        "description": "Initial number of ideator seats (default 3; 3 for quick/high, 5 for max).",
+                        "description": (
+                            "Optional ideator seat count override (1-12). Pass only when the user explicitly "
+                            "writes workers:K; omit otherwise so the selector uses the saved setup or mode "
+                            "default (3 for quick/high, 5 for max)."
+                        ),
                     },
                     "effort": {
                         "type": "string",
                         "enum": ["low", "medium", "high", "xhigh", "max"],
-                        "description": "Initial thinking level (default 'high').",
+                        "description": (
+                            "Optional thinking level override. Pass only when the user explicitly writes "
+                            "effort:E; omit otherwise so the selector uses the saved thinking levels "
+                            "(or 'high' on first run)."
+                        ),
                     },
                     "seed": {
                         "type": "string",
@@ -561,21 +582,25 @@ def build_tools_list() -> list[dict[str, Any]]:
 
 def handle_open_model_selector(args: dict[str, Any], data_dir: Path | None) -> dict[str, Any]:
     topic = str(args.get("topic") or "").strip() or "Untitled brainstorm"
-    level = normalize_mode_level(args.get("level"), default=DEFAULT_MODE) or DEFAULT_MODE
+    raw_level = args.get("level")
+    explicit_level = normalize_mode_level(raw_level, default=None) is not None
+    level = normalize_mode_level(raw_level, default=DEFAULT_MODE) or DEFAULT_MODE
     default_workers = MODE_DEFAULT_WORKERS[level]
     raw_workers = args.get("workers")
+    workers_provided = False
     if raw_workers is not None and not isinstance(raw_workers, bool):
         try:
             workers = int(raw_workers)
+            workers_provided = True
         except (TypeError, ValueError):
             workers = default_workers
     else:
         workers = default_workers
     workers = max(1, min(12, workers))
     explicit_workers = workers != default_workers
-    effort = str(args.get("effort") or "high").strip().lower()
-    if effort not in LEVEL_ORDER:
-        effort = "high"
+    raw_effort = args.get("effort")
+    explicit_effort = isinstance(raw_effort, str) and raw_effort.strip().lower() in LEVEL_ORDER
+    effort = raw_effort.strip().lower() if explicit_effort else "high"
     seed = str(args.get("seed") or "").strip()
     raw_taboo = args.get("taboo")
     taboo = [str(x).strip() for x in raw_taboo if str(x).strip()] if isinstance(raw_taboo, list) else []
@@ -607,8 +632,11 @@ def handle_open_model_selector(args: dict[str, Any], data_dir: Path | None) -> d
     structured = {
         "topic": topic,
         "level": level,
+        "explicitLevel": explicit_level,
         "effort": effort,
+        "explicitEffort": explicit_effort,
         "workers": workers,
+        "workersProvided": workers_provided,
         "explicitWorkers": explicit_workers,
         "seed": seed,
         "taboo": taboo,
@@ -851,7 +879,14 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Entropy Swarm MCP App server.")
     parser.add_argument("--data-dir", type=str, default=os.environ.get("PLUGIN_DATA", ""))
     args = parser.parse_args(argv)
-    data_dir = Path(args.data_dir).expanduser() if args.data_dir else None
+    raw_data_dir = (args.data_dir or "").strip()
+    if not raw_data_dir or raw_data_dir == "${PLUGIN_DATA}":
+        if raw_data_dir == "${PLUGIN_DATA}":
+            sys.stderr.write(f"[{SERVER_NAME}] ignoring unexpanded ${{PLUGIN_DATA}} --data-dir\n")
+            sys.stderr.flush()
+        data_dir = None
+    else:
+        data_dir = Path(raw_data_dir).expanduser()
 
     for raw_line in sys.stdin.buffer:
         line = raw_line.decode("utf-8", errors="replace").strip()

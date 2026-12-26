@@ -415,21 +415,24 @@ class TestMcpSelectorServer(unittest.TestCase):
         requests: list[dict[str, Any]],
         extra_env: dict[str, str | None] | None = None,
         initial_last_selection: dict[str, Any] | None = None,
+        data_dir: str | Path | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], dict[Any, dict[str, Any]], list[str]]:
         cfg = json.loads((PLUGIN_ROOT / "mcp_config.json").read_text(encoding="utf-8"))
         selector_cfg = cfg["mcpServers"]["selector"]
         stdin_payload = "\n".join(json.dumps(req) for req in requests) + "\n"
 
-        with tempfile.TemporaryDirectory(prefix="entropy-swarm-test-") as data_dir:
+        tmp_ctx = tempfile.TemporaryDirectory(prefix="entropy-swarm-test-") if data_dir is None else None
+        resolved_data_dir = str(data_dir) if data_dir is not None else tmp_ctx.name
+        try:
             if initial_last_selection is not None:
-                (Path(data_dir) / "last_selection.json").write_text(
+                (Path(resolved_data_dir) / "last_selection.json").write_text(
                     json.dumps(initial_last_selection),
                     encoding="utf-8",
                 )
             raw_command = selector_cfg["command"]
             command = sys.executable if raw_command in ("python", "python3") else raw_command
             resolved_args = [
-                arg.replace("${PLUGIN_ROOT}", str(PLUGIN_ROOT)).replace("${PLUGIN_DATA}", data_dir)
+                arg.replace("${PLUGIN_ROOT}", str(PLUGIN_ROOT)).replace("${PLUGIN_DATA}", resolved_data_dir)
                 for arg in selector_cfg["args"]
             ]
 
@@ -437,7 +440,7 @@ class TestMcpSelectorServer(unittest.TestCase):
             env.pop("ENTROPY_SWARM_SELECTOR_HTML", None)
             env.pop("ENTROPY_SWARM_SHORTLIST_HTML", None)
             for k, v in selector_cfg.get("env", {}).items():
-                env[k] = str(v).replace("${PLUGIN_ROOT}", str(PLUGIN_ROOT)).replace("${PLUGIN_DATA}", data_dir)
+                env[k] = str(v).replace("${PLUGIN_ROOT}", str(PLUGIN_ROOT)).replace("${PLUGIN_DATA}", resolved_data_dir)
             if extra_env:
                 for k, v in extra_env.items():
                     if v is None:
@@ -454,7 +457,11 @@ class TestMcpSelectorServer(unittest.TestCase):
                 timeout=15,
                 check=False,
             )
-            data_files = sorted(str(p.relative_to(data_dir)) for p in Path(data_dir).rglob("*"))
+            data_path = Path(resolved_data_dir)
+            data_files = sorted(str(p.relative_to(data_path)) for p in data_path.rglob("*")) if data_path.is_dir() else []
+        finally:
+            if tmp_ctx is not None:
+                tmp_ctx.cleanup()
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
         lines = [line for line in proc.stdout.splitlines() if line.strip()]
@@ -829,6 +836,162 @@ class TestMcpSelectorServer(unittest.TestCase):
 
         self.assertEqual(responses[1]["result"]["contents"][0]["text"], sentinel_html)
         self.assertEqual(responses[2]["result"]["contents"][0]["text"], expected_shortlist_html)
+
+    def test_save_selection_round_trip_explicit_flags_and_filtering(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="entropy-swarm-persist-") as shared_dir:
+            # 1. Process A saves a selection
+            _, save_res, files_after_save = self.run_server(
+                [
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "save_selection",
+                            "arguments": {
+                                "ideators": ["gemini-test-1-medium", "claude-test-1-high", "gpt-test-1-high"],
+                                "escalator": "claude-test-1-high",
+                                "level": "max",
+                            },
+                        },
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "save_selection",
+                            "arguments": {"ideators": [], "escalator": "", "level": "quick"},
+                        },
+                    },
+                ],
+                data_dir=shared_dir,
+            )
+            self.assertEqual(save_res[1]["result"]["structuredContent"], {"saved": True, "count": 3})
+            self.assertFalse(save_res[2]["result"]["structuredContent"]["saved"])
+            self.assertEqual(files_after_save, ["last_selection.json"])
+
+            # 2. Process B reloads across restart and checks explicit flags + partial/full filtering
+            reduced_models = copy.deepcopy(SYNTHETIC_MODELS)
+            reduced_models["quotas"]["gpt-test-1-high"] = {"quota_remaining": "0%"}
+            reduced_models["quotas"]["claude-test-1-high"] = {"quota_remaining": "0%"}
+
+            all_gone_models = {
+                "models": ["gemini-test-1-high"],
+                "display_names": {"gemini-test-1-high": "Gemini Test 1 (High)"},
+                "quotas": {"gemini-test-1-high": {"quota_remaining": "90%"}},
+            }
+
+            _, open_res, _ = self.run_server(
+                [
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "open_model_selector",
+                            "arguments": {"topic": "Omitted args", "models_json": json.dumps(SYNTHETIC_MODELS)},
+                        },
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "open_model_selector",
+                            "arguments": {
+                                "topic": "Explicit args",
+                                "models_json": json.dumps(SYNTHETIC_MODELS),
+                                "level": "balanced",
+                                "workers": 3,
+                                "effort": "medium",
+                            },
+                        },
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "open_model_selector",
+                            "arguments": {"topic": "Partial exhaust", "models_json": json.dumps(reduced_models)},
+                        },
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 4,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "open_model_selector",
+                            "arguments": {"topic": "All gone", "models_json": json.dumps(all_gone_models)},
+                        },
+                    },
+                ],
+                data_dir=shared_dir,
+            )
+
+        sc_omitted = open_res[1]["result"]["structuredContent"]
+        self.assertFalse(sc_omitted["explicitLevel"])
+        self.assertFalse(sc_omitted["workersProvided"])
+        self.assertFalse(sc_omitted["explicitWorkers"])
+        self.assertFalse(sc_omitted["explicitEffort"])
+        self.assertEqual(
+            sc_omitted["lastSelection"],
+            {
+                "ideators": ["gemini-test-1-medium", "claude-test-1-high", "gpt-test-1-high"],
+                "escalator": "claude-test-1-high",
+                "escalatorDropped": False,
+                "level": "max",
+                "droppedCount": 0,
+            },
+        )
+
+        sc_explicit = open_res[2]["result"]["structuredContent"]
+        self.assertEqual(sc_explicit["level"], "quick")
+        self.assertTrue(sc_explicit["explicitLevel"])
+        self.assertTrue(sc_explicit["workersProvided"])
+        self.assertFalse(sc_explicit["explicitWorkers"])
+        self.assertTrue(sc_explicit["explicitEffort"])
+
+        sc_partial = open_res[3]["result"]["structuredContent"]
+        self.assertEqual(
+            sc_partial["lastSelection"],
+            {
+                "ideators": ["gemini-test-1-medium"],
+                "escalator": "",
+                "escalatorDropped": True,
+                "level": "max",
+                "droppedCount": 2,
+            },
+        )
+
+        sc_gone = open_res[4]["result"]["structuredContent"]
+        self.assertIsNone(sc_gone["lastSelection"])
+
+        # 3. Unexpanded literal ${PLUGIN_DATA} is ignored without creating a bogus directory
+        with tempfile.TemporaryDirectory(prefix="entropy-swarm-cwd-") as cwd_dir:
+            proc = subprocess.run(
+                [sys.executable, str(PLUGIN_ROOT / "mcp" / "server.py"), "--data-dir", "${PLUGIN_DATA}"],
+                input=json.dumps({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "save_selection",
+                        "arguments": {"ideators": ["gemini-test-1-high"], "level": "quick"},
+                    },
+                }) + "\n",
+                cwd=cwd_dir,
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertFalse((Path(cwd_dir) / "${PLUGIN_DATA}").exists())
+            reply = json.loads(proc.stdout.strip())
+            self.assertFalse(reply["result"]["structuredContent"]["saved"])
+            self.assertIn("ignoring unexpanded ${PLUGIN_DATA}", proc.stderr)
 
 
 if __name__ == "__main__":

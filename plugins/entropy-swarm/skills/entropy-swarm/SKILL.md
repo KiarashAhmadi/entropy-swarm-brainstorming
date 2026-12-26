@@ -71,6 +71,8 @@ notes on the swarm board rather than writing files in the user’s workspace.
 
 ### Mode & modifier table
 
+*`quick` with the 3-family default is the built-in first-run default. The visual selector automatically restores your last launched mode, models, thinking levels, and reviewer when you omit the corresponding modifiers below.*
+
 | Modifier | Ideators (`N`) | Mode level | Workflow & round policy |
 | :--- | :--- | :--- | :--- |
 | *(default)* / `quick` / `small` *(legacy: `balanced`)* | `3` *(min `3`)* | `quick` | **Zero added entropy** (no lenses, no alien domains, no taboo list, no cliché traps, no `draw_entropy.py`). `1` idea/worker blind in R1 (1 Gemini, 1 Claude, 1 GPT when available) → cold `@escalator` ensures 3 materially distinct ideas, forcing duplicate ideator(s) to redo (`DEDUP_RETRY`, up to **2 retries** total; `extra_round_policy: "dedup_only"`), then finalizes 3 |
@@ -100,16 +102,16 @@ notes on the swarm board rather than writing files in the user’s workspace.
      `swarm{action:"models", all:true}` (do not summarize, invent, or add
      models/thinking levels — the server filters out exhausted `0%` variants
      automatically unless AI credits are active)
-   - `level`: `"quick"` / `"high"` / `"max"` (default `"quick"`)
-   - `workers`: `N` (`3` for `quick` and `high`, `5` for `max`, or user's `workers:K`)
-   - `effort`: `"high"` (or the user's `effort:E`)
+   - `level`: `"quick"` / `"high"` / `"max"` — **omit unless the user explicitly passed a mode modifier** (`quick`/`small`/`balanced`, `high`, `max`/`wild`), so the selector automatically restores their last launched mode (falling back to `"quick"` on first run). When explicitly passed, only the mode tab changes while keeping their saved models.
+   - `workers`: `K` — **omit unless the user explicitly passed `workers:K`**, so the selector uses their saved setup (or mode default on first run).
+   - `effort`: `"low"` / `"medium"` / `"high"` / `"xhigh"` / `"max"` — **omit unless the user explicitly passed `effort:E`**, so the selector keeps their saved thinking levels (falling back to `"high"` on first run).
    - `seed`: optional string (preserved in selector state if the user switches to `high`/`max`; ignored when launching `quick`)
    - `taboo`: optional array of strings (preserved in selector state if the user switches to `high`/`max`; hidden and ignored when launching `quick`)
 3. **Stop your turn immediately** after the tool returns. Do **NOT** call
    `swarm{action:"title"}`, `swarm{action:"add"}`, or `draw_entropy.py` yet.
    Reply with one short line:
    *"Pick your models and thinking levels above, then click **Launch Swarm** (or reply with any tweaks)."*
-   (If the user passed `taboo:` while the default `quick` mode is selected, add a short phrase noting that `quick` ignores taboos and they can switch to **High** or **Max** above to apply them.)
+   (If the user passed `taboo:` without specifying `high` or `max`, add a short phrase noting that `quick` ignores taboos and they can switch to **High** or **Max** above to apply them.)
    Wait for the user's `Launch /entropy-swarm with my selected models:` message.
 
 > **Fallback (if `open_model_selector` is unavailable or on CLI):** Do NOT

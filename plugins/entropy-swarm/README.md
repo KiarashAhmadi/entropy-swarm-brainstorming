@@ -4,7 +4,7 @@ Entropy Swarm is a brainstorming plugin for Google Antigravity. It uses `/swarm`
 
 ## How it works
 
-1. **Choose models.** Pick from the models and thinking levels available in Antigravity, or use `auto` to skip the picker. The default selection favors one model each from Gemini, Claude, and GPT when available.
+1. **Choose models.** Pick from the models and thinking levels available in Antigravity, or use `auto` to skip the picker. The first-run default favors one model each from Gemini, Claude, and GPT when available; after you launch, the selector automatically restores your last launched mode, models, thinking levels, and reviewer on the next run (skipping any that are currently unavailable).
 2. **Explore independently.** Agents write their first ideas before reading each other’s suggestions. In **Quick** (default), each agent answers directly with no added lenses, constraints, or cliché bans. **High** adds topic-matched lenses, one unrelated domain, and taboo/cliché bans; **Max** adds dual-domain bisociation, radical constraints, oblique provocations, horizon shifts, genetic crossover, and an ambition bounce.
 3. **Review the options.** A separate reviewer returns three distinct ideas ranked by strongest fit, explaining how each works, why it fits, and its main trade-off. In **Quick**, if two agents propose the same idea, the reviewer forces one to come up with a different idea (up to 2 retries).
 4. **Follow up.** Compare two ideas, copy a brief, or choose **Refine**, **Combine**, **Challenge**, or **Surprise me** without restarting. If inline apps aren’t available, use the same actions by name in chat.

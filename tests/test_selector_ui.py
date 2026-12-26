@@ -179,7 +179,7 @@ def fetch_selector_bundle(
     models: dict[str, Any] | None = None,
     level: str | None = "quick",
     workers: int | None = None,
-    effort: str = "high",
+    effort: str | None = None,
     seed: str | None = None,
     taboo: list[str] | None = None,
     last_selection: dict[str, Any] | None = None,
@@ -189,8 +189,9 @@ def fetch_selector_bundle(
     tool_args: dict[str, Any] = {
         "topic": topic,
         "models_json": json.dumps(models),
-        "effort": effort,
     }
+    if effort is not None:
+        tool_args["effort"] = effort
     if level is not None:
         tool_args["level"] = level
     if workers is not None:
@@ -907,13 +908,8 @@ class TestSelectorUI(unittest.TestCase):
                 self.assertTrue(bq["tabooHidden"])
 
     def test_manual_customizations_explicit_workers_and_reset_preserves_thinking(self) -> None:
-        # 1. Manual seat customizations (toggle, stepper +, pill remove, Clear, Last used)
-        last_sel = {
-            "ideators": ["gemini-test-1-medium", "gpt-test-1-low"],
-            "escalator": "claude-test-1-medium",
-            "level": "balanced",
-        }
-        app_html, payload = fetch_selector_bundle(level="high", last_selection=last_sel)
+        # 1. Manual seat customizations starting from clean default (toggle, stepper +, pill remove, Clear)
+        app_html, payload = fetch_selector_bundle(level="high")
         data = self.harness.run_scenario(
             selector_html=app_html,
             payload=payload,
@@ -964,33 +960,10 @@ class TestSelectorUI(unittest.TestCase):
                   escBeforeReset,
                 };
 
-                // Clear -> 0 seats, custom=true, preserved across mode switch
+                // Clear -> 0 seats, custom=true, launch disabled
                 ctx.doc.getElementById("btn-clear").click();
                 await ctx.waitFrames(2);
                 const afterClear = {
-                  seats: getSeats(),
-                  headline: headline(),
-                  custom: customVisible(),
-                  launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
-                };
-
-                // Last used -> restores 2 saved seats and legacy level=balanced -> quick, marks custom, triggers Quick < 3 banner
-                ctx.doc.getElementById("btn-last-used").click();
-                await ctx.waitFrames(2);
-                const afterLastUsed = {
-                  activeTab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
-                  seats: getSeats(),
-                  headline: headline(),
-                  custom: customVisible(),
-                  esc: ctx.doc.getElementById("escalator-select").value,
-                  launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
-                  bannerHidden: ctx.doc.getElementById("validation-banner").hidden,
-                };
-
-                // Switching Last used to Max keeps its 2 seats (6 initial ideas) and unblocks launch
-                ctx.doc.getElementById("tab-max").click();
-                await ctx.waitFrames(2);
-                const lastUsedInMax = {
                   seats: getSeats(),
                   headline: headline(),
                   custom: customVisible(),
@@ -1005,8 +978,6 @@ class TestSelectorUI(unittest.TestCase):
                   customInMax,
                   afterResetMax,
                   afterClear,
-                  afterLastUsed,
-                  lastUsedInMax,
                 };
             """,
         )
@@ -1041,20 +1012,6 @@ class TestSelectorUI(unittest.TestCase):
         self.assertIn("0 ideators → 0 initial ideas", data["afterClear"]["headline"])
         self.assertTrue(data["afterClear"]["custom"])
         self.assertTrue(data["afterClear"]["launchDisabled"])
-
-        # Last used (legacy "balanced" normalizes to "quick"; 2 seats triggers Quick < 3 validation)
-        lu = data["afterLastUsed"]
-        self.assertEqual(lu["activeTab"], "quick")
-        self.assertEqual(len(lu["seats"]), 2)
-        self.assertIn("2 ideators → 2 initial ideas", lu["headline"])
-        self.assertTrue(lu["custom"])
-        self.assertEqual(lu["esc"], "claude-test-1-medium")
-        self.assertTrue(lu["launchDisabled"])
-        self.assertFalse(lu["bannerHidden"])
-
-        self.assertEqual(len(data["lastUsedInMax"]["seats"]), 2)
-        self.assertIn("2 ideators → 6 initial ideas", data["lastUsedInMax"]["headline"])
-        self.assertFalse(data["lastUsedInMax"]["launchDisabled"])
 
         # 2. Explicit non-standard initial `workers=4` override on High (#8)
         app_html_4, payload_4 = fetch_selector_bundle(level="high", workers=4)
@@ -1668,6 +1625,287 @@ class TestSelectorUI(unittest.TestCase):
         self.assertLessEqual(narrow_data["scrollWidth"], narrow_data["clientWidth"] + 2)
         self.assertLessEqual(narrow_data["tabsRect"], narrow_data["clientWidth"] + 2)
         self.assertLessEqual(narrow_data["panelRect"], narrow_data["clientWidth"] + 2)
+
+    def test_auto_restore_last_selection_and_override_precedence(self) -> None:
+        # 1. Plain open restores custom Max setup (4 models, mixed thinking levels, custom reviewer)
+        custom_max = {
+            "ideators": [
+                "gemini-test-1-medium",
+                "gemini-test-2-high",
+                "claude-test-1-max",
+                "gpt-test-1-xhigh",
+            ],
+            "escalator": "gpt-test-2-high",
+            "level": "max",
+        }
+        app_html, payload = fetch_selector_bundle(level=None, last_selection=custom_max)
+        res1 = self.harness.run_scenario(
+            selector_html=app_html,
+            payload=payload,
+            width=752,
+            height=1100,
+            frame_width=720,
+            scenario_js="""
+                const snap = () => ({
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  esc: ctx.doc.getElementById("escalator-select").value,
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                  resetDisabled: ctx.doc.getElementById("btn-reset-mode").disabled,
+                  lastHidden: ctx.doc.getElementById("btn-last-used").hidden,
+                  lastDisabled: ctx.doc.getElementById("btn-last-used").disabled,
+                  status: ctx.doc.getElementById("footer-status").textContent,
+                  overflow: ctx.doc.documentElement.scrollWidth - ctx.doc.documentElement.clientWidth,
+                });
+                const init = snap();
+                // Editing re-enables Last used and clears the "Using your last setup" notice
+                ctx.doc.querySelector('.card[data-base-id="gemini-test-2"]').click();
+                await ctx.waitFrames(2);
+                const afterEdit = snap();
+                // Launching updates in-memory lastSelection so Edit roster starts with Last used disabled
+                ctx.doc.getElementById("btn-launch").click();
+                await ctx.sleep(900);
+                ctx.doc.getElementById("btn-edit-roster").click();
+                await ctx.waitFrames(2);
+                const afterRelaunchEdit = snap();
+                return { init, afterEdit, afterRelaunchEdit, sent: ctx.sentMessages };
+            """,
+        )
+        i1 = res1["init"]
+        self.assertEqual(i1["tab"], "max")
+        self.assertEqual(
+            i1["seats"],
+            [
+                "1. Gemini Test 1 (Medium)",
+                "2. Gemini Test 2 (High)",
+                "3. Claude Test 1 (Max)",
+                "4. GPT Test 1 (XHigh)",
+            ],
+        )
+        self.assertEqual(i1["esc"], "gpt-test-2-high")
+        self.assertTrue(i1["custom"])
+        self.assertFalse(i1["resetDisabled"])
+        self.assertFalse(i1["lastHidden"])
+        self.assertTrue(i1["lastDisabled"])
+        self.assertIn("Using your last setup", i1["status"])
+        self.assertLessEqual(i1["overflow"], 2)
+
+        self.assertEqual(len(res1["afterEdit"]["seats"]), 3)
+        self.assertFalse(res1["afterEdit"]["lastDisabled"])
+        self.assertNotIn("Using your last setup", res1["afterEdit"]["status"])
+
+        self.assertEqual(len(res1["afterRelaunchEdit"]["seats"]), 3)
+        self.assertFalse(res1["afterRelaunchEdit"]["lastHidden"])
+        self.assertTrue(res1["afterRelaunchEdit"]["lastDisabled"])
+
+        # 2. Saved setup matching built-in Quick base models (at Medium) keeps customRoster=False
+        matching_quick = {
+            "ideators": ["gemini-test-1-medium", "claude-test-1-medium", "gpt-test-1-medium"],
+            "escalator": "claude-test-2-high",
+            "level": "quick",
+        }
+        app_html2, payload2 = fetch_selector_bundle(level=None, last_selection=matching_quick)
+        res2 = self.harness.run_scenario(
+            selector_html=app_html2,
+            payload=payload2,
+            scenario_js="""
+                const init = {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                  resetDisabled: ctx.doc.getElementById("btn-reset-mode").disabled,
+                };
+                ctx.doc.getElementById("tab-max").click();
+                await ctx.waitFrames(2);
+                const inMax = {
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                };
+                return { init, inMax };
+            """,
+        )
+        self.assertEqual(res2["init"]["tab"], "quick")
+        self.assertFalse(res2["init"]["custom"])
+        self.assertTrue(res2["init"]["resetDisabled"])
+        self.assertTrue(all("(Medium)" in s for s in res2["init"]["seats"]))
+        self.assertEqual(len(res2["inMax"]["seats"]), 5)
+        self.assertFalse(res2["inMax"]["custom"])
+        self.assertTrue(any("Gemini Test 1 (Medium)" in s for s in res2["inMax"]["seats"]))
+
+        # 3. Explicit different mode (level="max") switches tab only and keeps saved models; Last used restores Quick
+        app_html3, payload3 = fetch_selector_bundle(level="max", last_selection=matching_quick)
+        res3 = self.harness.run_scenario(
+            selector_html=app_html3,
+            payload=payload3,
+            scenario_js="""
+                const init = {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                  resetDisabled: ctx.doc.getElementById("btn-reset-mode").disabled,
+                  lastDisabled: ctx.doc.getElementById("btn-last-used").disabled,
+                };
+                ctx.doc.getElementById("btn-last-used").click();
+                await ctx.waitFrames(2);
+                const afterLast = {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                  lastDisabled: ctx.doc.getElementById("btn-last-used").disabled,
+                };
+                return { init, afterLast };
+            """,
+        )
+        self.assertEqual(res3["init"]["tab"], "max")
+        self.assertEqual(len(res3["init"]["seats"]), 3)
+        self.assertTrue(res3["init"]["custom"])
+        self.assertFalse(res3["init"]["resetDisabled"])
+        self.assertFalse(res3["init"]["lastDisabled"])
+        self.assertEqual(res3["afterLast"]["tab"], "quick")
+        self.assertEqual(len(res3["afterLast"]["seats"]), 3)
+        self.assertFalse(res3["afterLast"]["custom"])
+        self.assertTrue(res3["afterLast"]["lastDisabled"])
+
+        # 4. Explicit effort overrides thinking levels on restored models while keeping saved mode & models
+        app_html4, payload4 = fetch_selector_bundle(level=None, effort="low", last_selection=matching_quick)
+        res4 = self.harness.run_scenario(
+            selector_html=app_html4,
+            payload=payload4,
+            scenario_js="""
+                return {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  lastDisabled: ctx.doc.getElementById("btn-last-used").disabled,
+                };
+            """,
+        )
+        self.assertEqual(res4["tab"], "quick")
+        self.assertEqual(
+            res4["seats"],
+            [
+                "1. Gemini Test 1 (Low)",
+                "2. Claude Test 1 (Medium)",  # claude-test-1 has no Low, falls back to Medium
+                "3. GPT Test 1 (Low)",
+            ],
+        )
+        self.assertFalse(res4["lastDisabled"])
+
+        # 5. Explicit workers=4 keeps saved Max mode, uses 4 default seats, and keeps Last used enabled
+        app_html5, payload5 = fetch_selector_bundle(level=None, workers=4, last_selection=custom_max)
+        res5 = self.harness.run_scenario(
+            selector_html=app_html5,
+            payload=payload5,
+            scenario_js="""
+                return {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                  lastDisabled: ctx.doc.getElementById("btn-last-used").disabled,
+                };
+            """,
+        )
+        self.assertEqual(res5["tab"], "max")
+        self.assertEqual(len(res5["seats"]), 4)
+        self.assertTrue(all("(High)" in s for s in res5["seats"]))
+        self.assertTrue(res5["custom"])
+        self.assertFalse(res5["lastDisabled"])
+
+        # 6. Partial unavailability: High (stays launchable, footer warns) & Quick (below min 3, banner warns)
+        partial_high = {
+            "ideators": ["gemini-test-1-medium", "claude-test-1-high", "gpt-exhausted-high"],
+            "escalator": "gpt-exhausted-high",
+            "level": "high",
+        }
+        app_html6a, payload6a = fetch_selector_bundle(level=None, last_selection=partial_high)
+        res6a = self.harness.run_scenario(
+            selector_html=app_html6a,
+            payload=payload6a,
+            scenario_js="""
+                return {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  esc: ctx.doc.getElementById("escalator-select").value,
+                  bannerHidden: ctx.doc.getElementById("validation-banner").hidden,
+                  launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
+                  status: ctx.doc.getElementById("footer-status").textContent,
+                  statusClass: ctx.doc.getElementById("footer-status").className,
+                };
+            """,
+        )
+        self.assertEqual(res6a["tab"], "high")
+        self.assertEqual(len(res6a["seats"]), 2)
+        self.assertEqual(res6a["esc"], payload6a["modeSelections"]["high"]["escalator"])
+        self.assertTrue(res6a["bannerHidden"])
+        self.assertFalse(res6a["launchDisabled"])
+        self.assertIn("warn", res6a["statusClass"])
+        self.assertIn("1 saved model and the saved reviewer are unavailable", res6a["status"])
+
+        partial_quick = {
+            "ideators": ["gemini-test-1-medium", "gpt-test-1-low", "gpt-exhausted-high"],
+            "escalator": "claude-test-1-medium",
+            "level": "balanced",  # legacy alias normalizes to quick
+        }
+        app_html6b, payload6b = fetch_selector_bundle(level=None, last_selection=partial_quick)
+        res6b = self.harness.run_scenario(
+            selector_html=app_html6b,
+            payload=payload6b,
+            scenario_js="""
+                const init = {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  bannerHidden: ctx.doc.getElementById("validation-banner").hidden,
+                  bannerText: ctx.doc.getElementById("validation-text").textContent,
+                  launchDisabled: ctx.doc.getElementById("btn-launch").disabled,
+                };
+                // Clear then click Last used manually -> restores legacy balanced -> quick with 2 seats
+                ctx.doc.getElementById("btn-clear").click();
+                await ctx.waitFrames(2);
+                const lastEnabledAfterClear = !ctx.doc.getElementById("btn-last-used").disabled;
+                ctx.doc.getElementById("btn-last-used").click();
+                await ctx.waitFrames(2);
+                const afterLast = {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  esc: ctx.doc.getElementById("escalator-select").value,
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                };
+                return { init, lastEnabledAfterClear, afterLast };
+            """,
+        )
+        self.assertEqual(res6b["init"]["tab"], "quick")
+        self.assertEqual(len(res6b["init"]["seats"]), 2)
+        self.assertFalse(res6b["init"]["bannerHidden"])
+        self.assertIn("1 saved model is unavailable and was skipped", res6b["init"]["bannerText"])
+        self.assertTrue(res6b["init"]["launchDisabled"])
+        self.assertTrue(res6b["lastEnabledAfterClear"])
+        self.assertEqual(res6b["afterLast"]["tab"], "quick")
+        self.assertEqual(len(res6b["afterLast"]["seats"]), 2)
+        self.assertEqual(res6b["afterLast"]["esc"], "claude-test-1-medium")
+        self.assertTrue(res6b["afterLast"]["custom"])
+
+        # 7. All saved models exhausted -> falls back to built-in Quick default, Last used hidden
+        all_exhausted = {
+            "ideators": ["gpt-exhausted-high"],
+            "escalator": "gpt-exhausted-high",
+            "level": "max",
+        }
+        app_html7, payload7 = fetch_selector_bundle(level=None, last_selection=all_exhausted)
+        res7 = self.harness.run_scenario(
+            selector_html=app_html7,
+            payload=payload7,
+            scenario_js="""
+                return {
+                  tab: ctx.doc.querySelector('#mode-tabs [aria-selected="true"]')?.dataset.value,
+                  seats: Array.from(ctx.doc.querySelectorAll(".roster-pill-text")).map((n) => n.textContent),
+                  custom: !ctx.doc.getElementById("custom-roster-badge").hidden,
+                  lastHidden: ctx.doc.getElementById("btn-last-used").hidden,
+                };
+            """,
+        )
+        self.assertEqual(res7["tab"], "quick")
+        self.assertEqual(len(res7["seats"]), 3)
+        self.assertFalse(res7["custom"])
+        self.assertTrue(res7["lastHidden"])
 
 
 

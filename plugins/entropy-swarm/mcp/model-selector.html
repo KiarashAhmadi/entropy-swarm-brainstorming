@@ -1870,6 +1870,9 @@
     fallbackCommand: "",
     errorText: "",
     copied: false,
+    restoredFromLast: false,
+    restoredDroppedCount: 0,
+    restoredEscalatorDropped: false,
   };
 
   // Cached card DOM refs keyed by baseId so cards update in-place without losing focus.
@@ -1879,6 +1882,7 @@
   let lastPillsKey = null;
   let lastResetLabel = "";
   let lastResetDisabled = null;
+  let lastUsedDisabled = null;
   let lastLaunchPhase = "idle";
   let lastLaunchLabel = "";
   let lastLaunchDisabled = null;
@@ -1930,25 +1934,32 @@
     return data.defaultSelection || { ideators: [], escalator: "" };
   }
 
-  function applyInitialSelection(sel, targetEffort) {
+  function applyInitialSelection(sel, targetEffort, options) {
+    const overrideEffort = Boolean(options && options.overrideEffort);
+    const effort = targetEffort || state.data.effort || "high";
     state.ideators = [];
     for (const m of state.data.catalog) {
-      const picked = closestLevel(m, targetEffort || state.data.effort || "high");
+      const picked = closestLevel(m, effort);
       state.cardLevel.set(m.baseId, picked.level);
     }
     for (const id of (sel.ideators || [])) {
       const found = findVariantById(id);
       if (found) {
+        const picked = overrideEffort ? closestLevel(found.model, effort) : found.variant;
         state.ideators.push({
           baseId: found.model.baseId,
-          level: found.variant.level,
-          id: found.variant.id,
+          level: picked.level,
+          id: picked.id,
         });
-        state.cardLevel.set(found.model.baseId, found.variant.level);
+        state.cardLevel.set(found.model.baseId, picked.level);
       }
     }
-    if (sel.escalator && findVariantById(sel.escalator)) {
-      state.escalatorId = sel.escalator;
+    const modeDefaultEsc = getModeSelection(state.entropyLevel).escalator;
+    const escFound = sel.escalator ? findVariantById(sel.escalator) : null;
+    if (escFound) {
+      state.escalatorId = overrideEffort ? closestLevel(escFound.model, effort).id : escFound.variant.id;
+    } else if (modeDefaultEsc && findVariantById(modeDefaultEsc)) {
+      state.escalatorId = modeDefaultEsc;
     } else if (state.data.defaultSelection && findVariantById(state.data.defaultSelection.escalator)) {
       state.escalatorId = state.data.defaultSelection.escalator;
     } else if (state.ideators.length > 0) {
@@ -1960,6 +1971,61 @@
     }
     state.errorText = "";
     state.fallbackCommand = "";
+  }
+
+  function clearRestoredNotice() {
+    state.restoredFromLast = false;
+    state.restoredDroppedCount = 0;
+    state.restoredEscalatorDropped = false;
+  }
+
+  function matchesModeDefaultSeats(ideators, level) {
+    const modeSel = getModeSelection(level);
+    const defaultBases = (modeSel.ideators || [])
+      .map((id) => {
+        const found = findVariantById(id);
+        return found ? found.model.baseId : null;
+      })
+      .filter(Boolean);
+    if (ideators.length !== defaultBases.length) return false;
+    for (let i = 0; i < ideators.length; i++) {
+      if (ideators[i].baseId !== defaultBases[i]) return false;
+    }
+    return true;
+  }
+
+  function matchesLastSelection() {
+    const last = state.data && state.data.lastSelection;
+    if (!last || !Array.isArray(last.ideators) || last.ideators.length === 0) return false;
+    const savedLevel = normalizeMode(last.level, null);
+    if (savedLevel && savedLevel !== state.entropyLevel) return false;
+    if (state.ideators.length !== last.ideators.length) return false;
+    for (let i = 0; i < state.ideators.length; i++) {
+      if (state.ideators[i].id !== last.ideators[i]) return false;
+    }
+    if (last.escalator && findVariantById(last.escalator) && state.escalatorId !== last.escalator) {
+      return false;
+    }
+    return true;
+  }
+
+  function buildSkippedModelsNote(droppedCount, escalatorDropped) {
+    const hasDropped = droppedCount > 0;
+    if (hasDropped && escalatorDropped) {
+      return `${droppedCount} saved model${droppedCount === 1 ? "" : "s"} and the saved reviewer are unavailable and were skipped`;
+    }
+    if (hasDropped) {
+      return `${droppedCount} saved model${droppedCount === 1 ? "" : "s"} ${droppedCount === 1 ? "is" : "are"} unavailable and ${droppedCount === 1 ? "was" : "were"} skipped`;
+    }
+    if (escalatorDropped) {
+      return "Saved reviewer is unavailable; switched to default";
+    }
+    return "";
+  }
+
+  function buildRestoredAnnouncement() {
+    const skipped = buildSkippedModelsNote(state.restoredDroppedCount, state.restoredEscalatorDropped);
+    return skipped ? `Restored last setup. ${skipped}.` : "Restored last setup.";
   }
 
   /**
@@ -2020,11 +2086,22 @@
       state.entropyLevel = savedLevel;
       syncModeTabs(false);
     }
-    state.customRoster = true;
+    if (!state.escalatorId || !findVariantById(state.escalatorId)) {
+      const modeDefaultEsc = getModeSelection(state.entropyLevel).escalator;
+      if (modeDefaultEsc && findVariantById(modeDefaultEsc)) {
+        state.escalatorId = modeDefaultEsc;
+      } else if (state.ideators.length > 0) {
+        state.escalatorId = state.ideators[0].id;
+      }
+    }
+    state.customRoster = !matchesModeDefaultSeats(state.ideators, state.entropyLevel);
+    state.restoredFromLast = true;
+    state.restoredDroppedCount = Number(sel.droppedCount) || 0;
+    state.restoredEscalatorDropped = Boolean(sel.escalatorDropped);
     state.errorText = "";
     state.fallbackCommand = "";
     updateUI(true);
-    announceStrategy("Restored last used selection.");
+    announceStrategy(buildRestoredAnnouncement());
   }
 
   function announcePolite(text) {
@@ -2074,6 +2151,7 @@
   function setMode(nextLevel) {
     const normalized = normalizeMode(nextLevel, null);
     if (!normalized || normalized === state.entropyLevel) return;
+    clearRestoredNotice();
     state.entropyLevel = normalized;
     state.errorText = "";
     state.fallbackCommand = "";
@@ -2089,6 +2167,7 @@
 
   function resetToModeDefault() {
     if (!state.data) return;
+    clearRestoredNotice();
     applyModeDefaultSeatsPreservingThinking(state.entropyLevel);
     state.customRoster = false;
     updateUI(false);
@@ -2098,6 +2177,7 @@
   function toggleModel(baseId) {
     const model = findModelByBase(baseId);
     if (!model) return;
+    clearRestoredNotice();
     const count = countForBase(baseId);
     if (count > 0) {
       state.ideators = state.ideators.filter((s) => s.baseId !== baseId);
@@ -2116,6 +2196,7 @@
   function adjustCount(baseId, delta) {
     const model = findModelByBase(baseId);
     if (!model) return;
+    clearRestoredNotice();
     if (delta > 0 && state.ideators.length < 12) {
       const v = getActiveVariant(model);
       state.ideators.push({ baseId, level: v.level, id: v.id });
@@ -2139,6 +2220,7 @@
     if (!model) return;
     const variant = model.levels.find((v) => v.level === level);
     if (!variant) return;
+    clearRestoredNotice();
     state.cardLevel.set(baseId, variant.level);
     let updated = false;
     for (const s of state.ideators) {
@@ -2159,6 +2241,7 @@
 
   function setAllThinking(target) {
     if (!state.data) return;
+    clearRestoredNotice();
     for (const m of state.data.catalog) {
       const v = closestLevel(m, target);
       state.cardLevel.set(m.baseId, v.level);
@@ -2181,6 +2264,7 @@
 
   function removeSeatAt(idx) {
     if (idx < 0 || idx >= state.ideators.length) return;
+    clearRestoredNotice();
     state.ideators.splice(idx, 1);
     state.customRoster = true;
     state.errorText = "";
@@ -2242,14 +2326,25 @@
 
     if (hostCapabilities && hostCapabilities.serverTools) {
       try {
-        await rpcRequest("tools/call", {
+        const saveArgs = {
+          ideators: state.ideators.map((s) => s.id),
+          escalator: state.escalatorId,
+          level: state.entropyLevel,
+        };
+        const saveRes = await rpcRequest("tools/call", {
           name: "save_selection",
-          arguments: {
-            ideators: state.ideators.map((s) => s.id),
-            escalator: state.escalatorId,
-            level: state.entropyLevel,
-          },
+          arguments: saveArgs,
         });
+        if (!saveRes || (!saveRes.isError && (!saveRes.structuredContent || saveRes.structuredContent.saved !== false))) {
+          state.data.lastSelection = {
+            ideators: saveArgs.ideators.slice(),
+            escalator: saveArgs.escalator,
+            level: saveArgs.level,
+            droppedCount: 0,
+            escalatorDropped: false,
+          };
+          lastUsedDisabled = null;
+        }
       } catch (_) {
         // Non-fatal; launch proceeds even if saving preference fails.
       }
@@ -2390,11 +2485,11 @@
     const tabooInput = document.getElementById("taboo-input");
     tabooInput.value = state.tabooText;
 
-    // Last used button visibility
+    // Last used button visibility (disabled state synced in updateUI)
     const lastUsedBtn = document.getElementById("btn-last-used");
     const hasLast = Boolean(data.lastSelection && data.lastSelection.ideators && data.lastSelection.ideators.length > 0);
     lastUsedBtn.hidden = !hasLast;
-    lastUsedBtn.title = "Restore your previous selection (filtered to currently available models)";
+    lastUsedDisabled = null;
 
     // Force fresh catalog grid build
     lastRenderedFilterKey = "";
@@ -2878,6 +2973,21 @@
         : `Already using ${cfg.label} mode default (${modeDefaultCount} ideators)`;
     }
 
+    // Last used button visibility & disabled state
+    const lastUsedBtn = document.getElementById("btn-last-used");
+    const hasLast = Boolean(data.lastSelection && data.lastSelection.ideators && data.lastSelection.ideators.length > 0);
+    lastUsedBtn.hidden = !hasLast;
+    if (hasLast) {
+      const alreadyMatchesLast = matchesLastSelection();
+      if (alreadyMatchesLast !== lastUsedDisabled) {
+        lastUsedDisabled = alreadyMatchesLast;
+        lastUsedBtn.disabled = alreadyMatchesLast;
+        lastUsedBtn.title = alreadyMatchesLast
+          ? "Already using your last launched setup"
+          : "Restore your last launched setup (filtered to currently available models)";
+      }
+    }
+
     // Clear button disabled if already 0 seats
     document.getElementById("btn-clear").disabled = state.ideators.length === 0;
 
@@ -2898,15 +3008,22 @@
     // Roster seat pills
     updateRosterPills();
 
+    const skippedNote = state.restoredFromLast
+      ? buildSkippedModelsNote(state.restoredDroppedCount, state.restoredEscalatorDropped)
+      : "";
+
     // Validation banner for modes with minSeats > 1 (Quick: 3, Max: 2)
     const underMinSeats = state.ideators.length > 0 && state.ideators.length < cfg.minSeats;
     const valBanner = document.getElementById("validation-banner");
     valBanner.hidden = !underMinSeats;
     if (underMinSeats) {
-      document.getElementById("validation-text").textContent =
+      const baseValText =
         state.entropyLevel === "quick"
           ? "Quick mode requires at least 3 ideators (1 idea each) to fill the 3-idea shortlist. Add more models, switch to High, or reset to Quick default."
           : "Max mode requires at least 2 ideators for peer idea crossover. Add another model, switch to High, or reset to Max default.";
+      document.getElementById("validation-text").textContent = skippedNote
+        ? `${baseValText} ${skippedNote}.`
+        : baseValText;
       const valResetBtn = document.getElementById("btn-val-reset-mode");
       valResetBtn.hidden = modeDefaultCount < cfg.minSeats;
       valResetBtn.textContent = `Reset to ${cfg.label} default (${modeDefaultCount})`;
@@ -2932,6 +3049,9 @@
         cfg.minSeats > 1
           ? `Select at least ${cfg.minSeats} ideators to launch ${cfg.label} mode.`
           : "Select at least 1 ideator model to launch.";
+    } else if (skippedNote) {
+      statusClass = "status-text warn";
+      statusMsg = `Restored last setup — ${skippedNote}.`;
     } else if (state.entropyLevel === "quick" && selectedFamilies.size < Math.min(3, data.families.length)) {
       statusClass = "status-text warn";
       statusMsg = "Tip: Quick mode relies on model diversity — pick 1 Gemini, 1 Claude, and 1 GPT when available.";
@@ -2940,6 +3060,7 @@
       statusMsg = "Tip: picking models from 2–3 families gives much higher entropy.";
     } else {
       const notes = [];
+      if (state.restoredFromLast) notes.push("Using your last setup");
       if (data.excludedExhausted && data.excludedExhausted.length > 0) {
         notes.push(`${data.excludedExhausted.length} exhausted variant(s) hidden`);
       }
@@ -2976,7 +3097,6 @@
   function hydrate(structured) {
     if (!structured || !Array.isArray(structured.catalog)) return;
     state.data = structured;
-    state.entropyLevel = normalizeMode(structured.level, DEFAULT_MODE);
     state.tabooText = Array.isArray(structured.taboo) ? structured.taboo.join(", ") : "";
     state.familyFilter = "All";
     state.launched = false;
@@ -2986,21 +3106,49 @@
     state.fallbackCommand = "";
     state.errorText = "";
     state.copied = false;
+    clearRestoredNotice();
+
+    const lastSel = structured.lastSelection;
+    const hasLast = Boolean(lastSel && Array.isArray(lastSel.ideators) && lastSel.ideators.length > 0);
+    const explicitLevel = Boolean(structured.explicitLevel);
+    const workersProvided = Boolean(structured.workersProvided);
+    const explicitEffort = Boolean(structured.explicitEffort);
+    const hasWorkersOverride = workersProvided || Boolean(structured.explicitWorkers);
+
+    const requestedLevel = normalizeMode(structured.level, DEFAULT_MODE);
+    const savedLevel = hasLast ? normalizeMode(lastSel.level, null) : null;
+    state.entropyLevel = (!explicitLevel && savedLevel) ? savedLevel : requestedLevel;
 
     const standardCount = MODE_META[state.entropyLevel].defaultSeats;
     const hasCustomWorkers =
       Boolean(structured.explicitWorkers) ||
-      (typeof structured.workers === "number" && structured.workers !== standardCount);
-    state.customRoster = hasCustomWorkers;
+      (workersProvided && typeof structured.workers === "number" && structured.workers !== standardCount);
 
-    const initialSel = hasCustomWorkers
-      ? (structured.defaultSelection || getModeSelection(state.entropyLevel))
-      : getModeSelection(state.entropyLevel);
+    let restored = false;
+    if (hasLast && !hasWorkersOverride) {
+      applyInitialSelection(lastSel, structured.effort || "high", { overrideEffort: explicitEffort });
+      if (state.ideators.length > 0) {
+        restored = true;
+        state.customRoster = !matchesModeDefaultSeats(state.ideators, state.entropyLevel);
+        state.restoredFromLast = true;
+        state.restoredDroppedCount = Number(lastSel.droppedCount) || 0;
+        state.restoredEscalatorDropped = Boolean(lastSel.escalatorDropped);
+      } else {
+        state.entropyLevel = requestedLevel;
+      }
+    }
 
-    applyInitialSelection(initialSel, structured.effort || "high");
+    if (!restored) {
+      state.customRoster = hasCustomWorkers;
+      const initialSel = hasWorkersOverride
+        ? (structured.defaultSelection || getModeSelection(state.entropyLevel))
+        : getModeSelection(state.entropyLevel);
+      applyInitialSelection(initialSel, structured.effort || "high");
+    }
+
     rebuildStaticCatalogWidgets();
     updateUI(true);
-    announceStrategy();
+    announceStrategy(state.restoredFromLast ? buildRestoredAnnouncement() : undefined);
   }
 
   // ── Persistent event listeners (bound once) ──
@@ -3015,6 +3163,7 @@
     document.getElementById("btn-reset-mode").addEventListener("click", resetToModeDefault);
     document.getElementById("btn-last-used").addEventListener("click", applyLastUsedSelection);
     document.getElementById("btn-clear").addEventListener("click", () => {
+      clearRestoredNotice();
       state.ideators = [];
       state.customRoster = true;
       state.errorText = "";
@@ -3024,6 +3173,7 @@
     });
 
     document.getElementById("escalator-select").addEventListener("change", (e) => {
+      clearRestoredNotice();
       state.escalatorId = e.target.value;
       updateUI(false);
     });

@@ -23,7 +23,7 @@ Enable **Entropy Swarm** in Antigravity’s Plugins settings, then open a new ch
 /entropy-swarm How can we help new developers ship their first change on day one?
 ```
 
-Review the suggested models and thinking levels, then click **Launch Swarm**. If your client doesn’t support inline apps, choose your models in chat instead.
+Review the suggested models and thinking levels, then click **Launch Swarm**. Your last launched mode, models, thinking levels, and reviewer are remembered automatically for the next time you open the selector (skipping any that are currently unavailable). If your client doesn’t support inline apps, choose your models in chat instead.
 
 Add `auto` after `/entropy-swarm` to skip the model picker. In **High** and **Max** modes, you can also add `taboo: ...` to rule out obvious answers upfront.
 
